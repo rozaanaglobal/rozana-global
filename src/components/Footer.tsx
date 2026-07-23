@@ -11,7 +11,7 @@ export default function Footer() {
     { label: "All Products", href: "/shop" },
     { label: "Dry Fruits", href: "/shop?category=dry-fruits" },
     { label: "Saudi Dates", href: "/shop?category=dates" },
-    { label: "Honey & Seeds", href: "/shop?category=honey" },
+    { label: "Honey & Saffron", href: "/shop?category=honey" },
     { label: "Spices & Masala", href: "/shop?category=spices" },
     { label: "Chocolates", href: "/shop?category=chocolates" },
   ];

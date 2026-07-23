@@ -1,11 +1,11 @@
 export const fallbackCategories = [
-  { id: "honey", name: "Honey", slug: "honey", imageUrl: null },
+  { id: "honey", name: "Honey & Saffron", slug: "honey", imageUrl: null },
   { id: "dry-fruits", name: "Dry Fruits", slug: "dry-fruits", imageUrl: null },
   { id: "dates", name: "Dates", slug: "dates", imageUrl: null },
   { id: "spices", name: "Spices", slug: "spices", imageUrl: null },
   { id: "chocolates", name: "Chocolates", slug: "chocolates", imageUrl: null },
   { id: "imported-foods", name: "Imported Foods", slug: "chocolates", imageUrl: null },
-  { id: "perfumes-saffron", name: "Perfumes & Saffron", slug: "perfumes-saffron", imageUrl: null },
+  { id: "perfumes-saffron", name: "Perfume", slug: "perfumes-saffron", imageUrl: null },
 ];
 
 export const fallbackProducts = [
@@ -920,7 +920,7 @@ export const fallbackProducts = [
     isActive: true,
     categoryId: "perfumes-saffron",
     stock: 100,
-    category: { name: "Perfumes & Saffron", slug: "perfumes-saffron" },
+    category: { name: "Perfume", slug: "perfumes-saffron" },
   },
   {
     id: "axe-3ml-12",
@@ -936,7 +936,7 @@ export const fallbackProducts = [
     isActive: true,
     categoryId: "perfumes-saffron",
     stock: 100,
-    category: { name: "Perfumes & Saffron", slug: "perfumes-saffron" },
+    category: { name: "Perfume", slug: "perfumes-saffron" },
   },
   {
     id: "saffron-gold",
@@ -952,6 +952,6 @@ export const fallbackProducts = [
     isActive: true,
     categoryId: "perfumes-saffron",
     stock: 100,
-    category: { name: "Perfumes & Saffron", slug: "perfumes-saffron" },
+    category: { name: "Perfume", slug: "perfumes-saffron" },
   },
 ];
