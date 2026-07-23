@@ -950,8 +950,8 @@ export const fallbackProducts = [
     imageUrl: "/images/products/updated saffron.png",
     isFeatured: true,
     isActive: true,
-    categoryId: "perfumes-saffron",
+    categoryId: "honey",
     stock: 100,
-    category: { name: "Perfume", slug: "perfumes-saffron" },
+    category: { name: "Honey & Saffron", slug: "honey" },
   },
 ];
