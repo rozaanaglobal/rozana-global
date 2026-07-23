@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+:root {
+  --background: #FAF8F5; /* Soft Linen Cream */
+  --foreground: #1B3B22; /* Organic Leaf Green */
+  --brand-cream: #FAF8F5;
+  --brand-brown: #7A1C26; /* Deep Regal Warm Maroon */
+  --brand-gold: #1B3B22;  /* Earthy Vitality Green */
+  --brand-gold-dark: #5A0E16;
+  --brand-beige: #E6EDE5; /* Soft Sage Green */
+  --brand-green: #267A35; /* Vibrant Leaf Green */
+}
+
+@theme inline {
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-brown: var(--brand-brown);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-dark: var(--brand-gold-dark);
+  --color-brand-beige: var(--brand-beige);
+  --color-brand-green: var(--brand-green);
+  --font-display: 'Google Sans', system-ui, sans-serif;
+  --font-heading: 'Google Sans', system-ui, sans-serif;
+  --font-sans: 'Google Sans', system-ui, sans-serif;
+}
+
+/* Hide scrollbar globally */
+::-webkit-scrollbar {
+  display: none !important;
+}
+html {
+  -ms-overflow-style: none !important;  /* IE and Edge */
+  scrollbar-width: none !important;  /* Firefox */
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--brand-cream);
+  color: var(--brand-gold);
+  font-family: 'Google Sans', system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: 'Google Sans', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.font-heading {
+  font-family: 'Google Sans', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Modern soft shadow utilities */
+.dallas-shadow-sm, .dallas-shadow-sm-gold {
+  box-shadow: 0 2px 8px -1px rgba(27, 59, 34, 0.06), 0 1px 3px 0 rgba(27, 59, 34, 0.04);
+}
+.dallas-shadow, .dallas-shadow-gold {
+  box-shadow: 0 10px 30px -10px rgba(27, 59, 34, 0.08), 0 1px 8px 0 rgba(27, 59, 34, 0.04);
+}
+.dallas-shadow-lg, .dallas-shadow-lg-gold {
+  box-shadow: 0 20px 40px -15px rgba(27, 59, 34, 0.12), 0 1px 12px 0 rgba(27, 59, 34, 0.06);
+}
+
+
+/* Glassmorphism */
+.glass-panel {
+  background: rgba(250, 247, 242, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid var(--brand-brown);
+}
+
+.gold-gradient {
+  background: linear-gradient(135deg, var(--brand-gold-dark) 0%, var(--brand-brown) 50%, #FCFAF2 100%);
+}
+
+.gold-text-gradient {
+  background: linear-gradient(135deg, var(--brand-gold) 0%, var(--brand-gold-dark) 50%, var(--brand-brown) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Grain effect */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  pointer-events: none;
+}
+
+/* Grid pattern */
+.bg-grid-pattern {
+  background-size: 24px 24px;
+  background-image: linear-gradient(to right, rgba(27, 59, 34, 0.05) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(27, 59, 34, 0.05) 1px, transparent 1px);
+}
+
+/* --- Tailwind class overrides to swap border/shadow roles while keeping text green --- */
+
+/* Border overrides to make border-brand-brown resolve to gold */
+.border-brand-brown {
+  border-color: var(--brand-brown) !important;
+}
+.border-t-brand-brown {
+  border-top-color: var(--brand-brown) !important;
+}
+.border-b-brand-brown {
+  border-bottom-color: var(--brand-brown) !important;
+}
+.border-r-brand-brown {
+  border-right-color: var(--brand-brown) !important;
+}
+.border-l-brand-brown {
+  border-left-color: var(--brand-brown) !important;
+}
+
+/* Text overrides to keep text-brand-brown as green, and text-brand-gold as gold */
+.text-brand-brown {
+  color: var(--brand-gold) !important; /* Resolves to Organic Green */
+}
+.text-brand-gold {
+  color: var(--brand-brown) !important; /* Resolves to Honey Gold */
+}
+
+/* Hover text overrides */
+.hover\:text-brand-brown:hover {
+  color: var(--brand-gold) !important;
+}
+.hover\:text-brand-gold:hover {
+  color: var(--brand-brown) !important;
+}
+
+/* Background overrides to swap background colors */
+.bg-brand-brown {
+  background-color: var(--brand-brown) !important; /* Resolves to Gold */
+}
+.bg-brand-gold {
+  background-color: var(--brand-gold) !important; /* Resolves to Green */
+}
+.hover\:bg-brand-brown:hover {
+  background-color: var(--brand-brown) !important;
+}
+.hover\:bg-brand-gold:hover {
+  background-color: var(--brand-gold) !important;
+}
+
+/* Border color overrides */
+.border-brand-gold {
+  border-color: var(--brand-gold) !important; /* Resolves to Green */
+}
+
+/* Floating animation for decorative stamps */
+@keyframes floatStamp {
+  0%, 100% {
+    transform: translateY(0) rotate(12deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(8deg);
+  }
+}
+
+.animate-float-stamp {
+  animation: floatStamp 5s ease-in-out infinite;
+}
+
+/* Mobile card slider — equal-height columns */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Equal-height mobile card grid */
+@media (max-width: 639px) {
+  .mobile-card-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 42vw;
+    overflow-x: auto;
+    align-items: stretch;
+  }
+  .mobile-card-grid > * {
+    height: 100%;
+  }
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 35s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
