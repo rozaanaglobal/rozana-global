@@ -7,14 +7,6 @@ import { ShoppingBag } from "lucide-react";
 import { useShop, Product, ProductVariant } from "@/context/ShopContext";
 import QuickViewModal from "./QuickViewModal";
 
-const getOriginBadge = (slug?: string) => {
-  if (!slug) return { flag: "🌐", text: "Premium" };
-  const s = slug.toLowerCase();
-  if (s.includes("dates")) return { flag: "🇸🇦", text: "Saudi Import" };
-  if (s.includes("chocolates") || s.includes("imported")) return { flag: "🇰🇼", text: "Kuwait Direct" };
-  if (s.includes("spices") || s.includes("dry-fruits") || s.includes("honey")) return { flag: "🇮🇳", text: "Guntur Desk" };
-  return { flag: "✨", text: "Select Quality" };
-};
 
 interface ProductCardProps {
   product: Product;
@@ -25,7 +17,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
   // Format currency displays
-  const origin = getOriginBadge(product.category?.slug || product.categoryId);
+
 
   const hasVariants = product.variants && product.variants.length > 0;
   const variants = (product.variants as ProductVariant[]) || [];
@@ -107,13 +99,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </div>
             )}
             
-            {/* Origin flag for products without any banner */}
-            {!product.promoBanner && !product.isFeatured && (
-              <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm border border-gray-100 rounded-full px-2 py-0.5 flex items-center gap-1 shadow-sm">
-                <span className="text-xs">{origin.flag}</span>
-                <span className="text-[8px] font-black tracking-widest text-brand-brown uppercase">{origin.text}</span>
-              </div>
-            )}
+
           </div>
 
           {/* Content Section */}
