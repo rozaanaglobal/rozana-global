@@ -47,6 +47,7 @@ export default async function Shop() {
         description: item.description,
         imageUrl: item.imageUrl,
         images: item.images,
+        variants: item.variants,
         sortOrder: item.sortOrder,
         packWeight: item.packWeight,
         weightUnit: item.weightUnit,
