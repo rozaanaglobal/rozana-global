@@ -31,7 +31,9 @@ export default function CartPage() {
     if (subtotal < 4000) return 380;
     if (subtotal < 5000) return 425;
     if (subtotal < 5500) return 485;
-    if (subtotal < 7000) return 585;
+    if (subtotal < 7500) return 525;
+    if (subtotal < 9500) return 585;
+    if (subtotal < 12500) return 650;
     if (subtotal <= 16000) return 800;
     return 1200;
   };
@@ -46,7 +48,9 @@ export default function CartPage() {
   const [isApplyingPromo, setIsApplyingPromo] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
+    queueMicrotask(() => {
+      setIsClient(true);
+    });
   }, []);
 
   const handleApplyPromo = async (e: React.FormEvent) => {
@@ -128,7 +132,7 @@ export default function CartPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
+
             {/* Cart Items List */}
             <div className="lg:col-span-8 space-y-6">
               {cart.map((item) => (
@@ -223,9 +227,9 @@ export default function CartPage() {
             {/* Summary Sidebar */}
             <div className="lg:col-span-4 bg-brand-cream border-[3px] border-brand-brown rounded-none p-6 shadow-[6px_6px_0px_0px_var(--brand-gold)] space-y-6">
               <h3 className="font-heading text-xl font-black uppercase tracking-wider pb-3 border-b-2 border-brand-brown">Order Summary</h3>
-              
+
               <div className="space-y-3 text-sm">
-                
+
                 {/* Subtotal */}
                 <div className="flex justify-between items-start">
                   <span className="text-brand-brown/65 font-bold">Subtotal</span>

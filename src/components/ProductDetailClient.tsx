@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, CreditCard, MessageSquare, Plus, Minus, ShieldCheck, Heart } from "lucide-react";
+import { ShoppingBag, CreditCard, MessageSquare, Plus, Minus, ShieldCheck } from "lucide-react";
 import { useShop, Product, ProductVariant } from "@/context/ShopContext";
 import ProductCard from "./ProductCard";
 import Navbar from "./Navbar";

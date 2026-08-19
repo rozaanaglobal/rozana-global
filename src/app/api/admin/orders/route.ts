@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
   const query = searchParams.get("query") || "";
 
   try {
-    const whereClause: any = {};
+    const whereClause: Prisma.OrderWhereInput = {};
     if (status !== "ALL") {
       whereClause.orderStatus = status;
     }
@@ -45,7 +46,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.OrderUpdateInput = {};
     if (orderStatus) updateData.orderStatus = orderStatus;
     if (paymentStatus) updateData.paymentStatus = paymentStatus;
 
@@ -58,5 +59,25 @@ export async function PUT(request: Request) {
   } catch (err) {
     console.error("Admin update order error:", err);
     return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const orderId = searchParams.get("orderId");
+
+    if (!orderId) {
+      return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
+    }
+
+    await prisma.order.delete({
+      where: { id: orderId },
+    });
+
+    return NextResponse.json({ success: true, message: "Order deleted successfully" });
+  } catch (err) {
+    console.error("Admin delete order error:", err);
+    return NextResponse.json({ error: "Failed to delete order" }, { status: 500 });
   }
 }

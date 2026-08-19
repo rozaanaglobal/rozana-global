@@ -31,8 +31,9 @@ export default function AdminLoginPage() {
       }
 
       window.location.href = "/admin";
-    } catch (err: any) {
-      setErrorMsg(err.message || "Invalid credentials or request error.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Invalid credentials or request error.";
+      setErrorMsg(message);
       setIsLoading(false);
     }
   };

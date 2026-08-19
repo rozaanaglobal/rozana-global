@@ -16,7 +16,7 @@ export async function verifyAdminToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
     return payload.role === "ADMIN";
-  } catch (error) {
+  } catch {
     return false;
   }
 }

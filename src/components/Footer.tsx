@@ -17,6 +17,7 @@ export default function Footer() {
   ];
 
   const supportLinks = [
+    { label: "About Us", href: "/about" },
     { label: "Shopping Cart", href: "/cart" },
     { label: "Track Order", href: "/checkout/success" },
     { label: "WhatsApp Orders", href: "https://wa.me/916300859856", external: true },
@@ -123,13 +124,36 @@ export default function Footer() {
                   <p className="text-sm text-white/75 group-hover:text-white transition-colors">Chat with us</p>
                 </div>
               </a>
+              {/* Kuwait Address */}
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: 'rgba(122,28,38,0.3)' }}>
                   <MapPin className="h-3.5 w-3.5" style={{ color: '#FAA0A0' }} />
                 </div>
                 <div>
-                  <p className="text-[10px] text-white/40 uppercase tracking-wider mb-0.5">Our Address</p>
-                  <p className="text-sm text-white/65 leading-snug">Vasavinagar Main Road,<br />Guntur - 522001, AP</p>
+                  <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1">🇰🇼 Kuwait Address</p>
+                  <p className="text-sm text-white/65 leading-relaxed">
+                    Abu Halifa, Block 1<br />
+                    Dubai Street, Opp. Majid<br />
+                    Old Day Fresh Back Side<br />
+                    Building No: 15, F1<br />
+                    Kuwait<br />
+                    Ph: +965 6066 3909
+                  </p>
+                </div>
+              </div>
+
+              {/* Guntur Address */}
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: 'rgba(122,28,38,0.3)' }}>
+                  <MapPin className="h-3.5 w-3.5" style={{ color: '#FAA0A0' }} />
+                </div>
+                <div>
+                  <p className="text-[10px] text-white/40 uppercase tracking-wider mb-1">🇮🇳 India Office</p>
+                  <p className="text-sm text-white/65 leading-relaxed">
+                    Vasavinagar Main Road<br />
+                    Guntur – 522001, Andhra Pradesh, India<br />
+                    Ph: +91 6300 859 856
+                  </p>
                 </div>
               </div>
             </div>

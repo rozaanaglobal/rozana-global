@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import prisma from "@/lib/prisma";
 import HomePageClient from "@/components/HomePageClient";
@@ -71,12 +72,32 @@ export default async function Home() {
   }
 
   let globalPromoBanner = "🚚 Express Shipping Across India  |  WhatsApp Orders: +91 6300 859 856  |  Ships to Kuwait 🇰🇼";
+  let kuwaitBanner = null;
+  let heroImages = null;
   try {
     const bannerSetting = await prisma.globalSetting.findUnique({
       where: { key: "PROMO_BANNER" },
     });
     if (bannerSetting && bannerSetting.value) {
       globalPromoBanner = bannerSetting.value;
+    }
+
+    const kbSetting = await prisma.globalSetting.findUnique({
+      where: { key: "KUWAIT_BANNER" },
+    });
+    if (kbSetting && kbSetting.value) {
+      try {
+        kuwaitBanner = JSON.parse(kbSetting.value);
+      } catch (e) {}
+    }
+
+    const heroSetting = await prisma.globalSetting.findUnique({
+      where: { key: "HERO_IMAGES" },
+    });
+    if (heroSetting && heroSetting.value) {
+      try {
+        heroImages = JSON.parse(heroSetting.value);
+      } catch (e) {}
     }
   } catch (err) {
     // ignore
@@ -87,6 +108,8 @@ export default async function Home() {
       categories={categories}
       featuredProducts={featuredProducts}
       globalPromoBanner={globalPromoBanner}
+      kuwaitBanner={kuwaitBanner}
+      heroImages={heroImages}
     />
   );
 }

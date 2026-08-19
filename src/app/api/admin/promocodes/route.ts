@@ -36,9 +36,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, promocode: newCode });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Create promocode error:", error);
-    if (error.code === "P2002") {
+    if (typeof error === "object" && error !== null && "code" in error && (error as { code: string }).code === "P2002") {
       return NextResponse.json({ error: "Promo code already exists" }, { status: 400 });
     }
     return NextResponse.json({ error: "Failed to create promo code" }, { status: 500 });

@@ -3,19 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingBag, Menu, X, Globe, User } from "lucide-react";
+import { ShoppingBag, User } from "lucide-react";
 import { useShop } from "@/context/ShopContext";
 
 export default function Navbar() {
   const pathname = usePathname();
   const { currency, setCurrency, getCartCount } = useShop();
-  const [isOpen, setIsOpen] = useState(false);
 
   const cartCount = getCartCount();
 
   const navLinks = [
     { name: "Home", href: "/" },
-    { name: "Shop", href: "/shop" },
+    { name: "Shop All", href: "/shop" },
+    { name: "About", href: "/about" },
     { name: "Cart", href: "/cart" },
   ];
 
@@ -36,7 +36,7 @@ export default function Navbar() {
             <Link
               key={link.name}
               href={link.href}
-              className={`font-display tracking-widest text-xs px-4.5 py-2 rounded-full uppercase transition-all duration-200 ${
+              className={`font-display tracking-widest text-xs px-4.5 py-2 rounded-full uppercase whitespace-nowrap transition-all duration-200 ${
                 isActive(link.href)
                   ? "text-brand-cream shadow-sm"
                   : "text-brand-brown hover:text-brand-gold hover:bg-brand-beige/40"
@@ -46,18 +46,18 @@ export default function Navbar() {
               {link.name}
             </Link>
           ))}
-          <a
+          <Link
             href="/#categories"
             className="font-display tracking-widest text-xs px-4.5 py-2 rounded-full uppercase transition-all duration-200 text-brand-brown hover:text-brand-gold hover:bg-brand-beige/40"
           >
             Categories
-          </a>
-          <a
+          </Link>
+          <Link
             href="/#contact"
             className="font-display tracking-widest text-xs px-4.5 py-2 rounded-full uppercase transition-all duration-200 text-brand-brown hover:text-brand-gold hover:bg-brand-beige/40"
           >
             Contact
-          </a>
+          </Link>
         </nav>
 
         {/* Currency Switcher */}

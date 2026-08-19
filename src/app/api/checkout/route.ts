@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     if (!phone || typeof phone !== "string" || phone.trim().length < 8) {
       return NextResponse.json({ error: "Invalid phone number" }, { status: 400 });
     }
-    if (!email || !email.includes("@")) {
+    if (email && (typeof email !== "string" || !email.includes("@"))) {
       return NextResponse.json({ error: "Invalid email address" }, { status: 400 });
     }
     if (!address || typeof address !== "string" || address.trim().length < 10) {
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
 
     const sanitizedCustomerName = customerName.trim();
     const sanitizedPhone = phone.trim();
-    const sanitizedEmail = email.trim().toLowerCase();
+    const sanitizedEmail = email && typeof email === "string" ? email.trim().toLowerCase() : "";
     const sanitizedAddress = address.trim();
 
     // Fetch product details from DB to calculate total prices securely on the server
@@ -104,8 +104,9 @@ export async function POST(request: Request) {
 
       if (selectedWeight !== undefined && selectedUnit && dbProduct.variants) {
         const variantsArray = Array.isArray(dbProduct.variants) ? dbProduct.variants : [];
-        const variant = (variantsArray as any[]).find(
-          (v: any) => v.packWeight === selectedWeight && v.weightUnit === selectedUnit
+        type VariantType = { packWeight: number; weightUnit: string; priceINR: number; priceKWD: number };
+        const variant = (variantsArray as unknown as VariantType[]).find(
+          (v) => v.packWeight === selectedWeight && v.weightUnit === selectedUnit
         );
         if (variant) {
           itemPriceINR = variant.priceINR;
@@ -135,7 +136,9 @@ export async function POST(request: Request) {
       if (subtotal < 4000) return 380;
       if (subtotal < 5000) return 425;
       if (subtotal < 5500) return 485;
-      if (subtotal < 7000) return 585;
+      if (subtotal < 7500) return 525;
+      if (subtotal < 9500) return 585;
+      if (subtotal < 12500) return 650;
       if (subtotal <= 16000) return 800;
       return 1200;
     };

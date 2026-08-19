@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import prisma from "@/lib/prisma";
 import ShopClient from "@/components/ShopClient";
@@ -8,7 +9,7 @@ import { fallbackCategories, fallbackProducts } from "@/lib/fallback-data";
 export const revalidate = 60; // Refresh hourly/minutely
 
 export default async function Shop() {
-  let categories: Array<{ id: string; name: string; slug: string }> = fallbackCategories;
+  let categories: Array<{ id: string; name: string; slug: string; imageUrl?: string | null }> = fallbackCategories;
   let products: any[] = fallbackProducts;
 
   try {

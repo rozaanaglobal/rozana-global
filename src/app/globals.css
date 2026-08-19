@@ -23,13 +23,8 @@
   --font-sans: 'Google Sans', system-ui, sans-serif;
 }
 
-/* Hide scrollbar globally */
-::-webkit-scrollbar {
-  display: none !important;
-}
+
 html {
-  -ms-overflow-style: none !important;  /* IE and Edge */
-  scrollbar-width: none !important;  /* Firefox */
   scroll-behavior: smooth;
 }
 

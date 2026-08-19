@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 
 export interface ProductVariant {
   packWeight: number;
@@ -100,26 +100,30 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
   // Load cart and currency from localStorage
   useEffect(() => {
-    const savedCart = localStorage.getItem("rozana_cart");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Failed to parse cart", e);
+    queueMicrotask(() => {
+      const savedCart = localStorage.getItem("rozana_cart");
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart));
+        } catch {
+          console.error("Failed to parse cart");
+        }
       }
-    }
 
-    const savedCurrency = localStorage.getItem("rozana_currency");
-    if (savedCurrency === "INR" || savedCurrency === "KWD") {
-      setCurrencyState(savedCurrency);
-    }
+      const savedCurrency = localStorage.getItem("rozana_currency");
+      if (savedCurrency === "INR" || savedCurrency === "KWD") {
+        setCurrencyState(savedCurrency);
+      }
 
-    const savedPromo = localStorage.getItem("rozana_promo");
-    if (savedPromo) {
-      try {
-        setAppliedPromoState(JSON.parse(savedPromo));
-      } catch (e) {}
-    }
+      const savedPromo = localStorage.getItem("rozana_promo");
+      if (savedPromo) {
+        try {
+          setAppliedPromoState(JSON.parse(savedPromo));
+        } catch {
+          console.error("Failed to parse promo");
+        }
+      }
+    });
 
     // Fetch live currency rate from DB
     fetch("/api/currency")
@@ -151,8 +155,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("rozana_cart", JSON.stringify(newCart));
   };
 
+  const toastIdRef = useRef(0);
   const addToast = (message: string, type: "success" | "error" | "info" = "success") => {
-    const id = Math.random().toString(36).slice(2, 9);
+    toastIdRef.current += 1;
+    const id = `toast-${toastIdRef.current}`;
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       removeToast(id);

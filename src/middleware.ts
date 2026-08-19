@@ -45,7 +45,7 @@ export async function middleware(request: NextRequest) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
       }
       return NextResponse.next();
-    } catch (err) {
+    } catch {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
   }

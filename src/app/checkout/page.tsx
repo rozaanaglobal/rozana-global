@@ -12,7 +12,7 @@ import Footer from "@/components/Footer";
 
 declare global {
   interface Window {
-    Razorpay: any;
+    Razorpay: new (options: Record<string, unknown>) => { open: () => void };
   }
 }
 
@@ -37,7 +37,9 @@ export default function CheckoutPage() {
     if (subtotal < 4000) return 380;
     if (subtotal < 5000) return 425;
     if (subtotal < 5500) return 485;
-    if (subtotal < 7000) return 585;
+    if (subtotal < 7500) return 525;
+    if (subtotal < 9500) return 585;
+    if (subtotal < 12500) return 650;
     if (subtotal <= 16000) return 800;
     return 1200;
   };
@@ -69,7 +71,7 @@ export default function CheckoutPage() {
     setIsLoading(true);
     setErrorMsg("");
 
-    if (!name || !phone || !email || !address) {
+    if (!name || !phone || !address) {
       setErrorMsg("Please fill out all required shipping fields.");
       setIsLoading(false);
       return;
@@ -102,10 +104,27 @@ export default function CheckoutPage() {
 
       // 2. Handle payment method flow
       if (paymentMethod === "WHATSAPP") {
-        // Express WhatsApp checkout redirect
+        // Express WhatsApp checkout - redirect directly to WhatsApp with full invoice details
+        let text = `Hi Rozana Global! I just placed an order:\n\n`;
+        text += `*Order ID:* #${orderId.slice(-6).toUpperCase()}\n`;
+        text += `*Customer:* ${name}\n`;
+        text += `*Phone:* ${phone}\n`;
+        if (email) text += `*Email:* ${email}\n`;
+        text += `*Address:* ${address}\n\n`;
+        text += `*Items Ordered:*\n`;
+        cart.forEach((item) => {
+          const prices = getCartItemPrice(item);
+          const w = item.selectedWeight !== undefined ? item.selectedWeight : (item.product?.packWeight ?? "");
+          const u = item.selectedUnit || (item.product?.weightUnit ?? "");
+          const price = prices.priceINR * item.quantity;
+          text += `- ${item.quantity} x ${item.product?.name || "Product"} (${w} ${u}) - ₹${price.toLocaleString("en-IN")}\n`;
+        });
+        text += `\n*Total Due:* ₹${totalINR.toLocaleString("en-IN")}\n\n`;
+        text += `Please verify this order and share payment details. Thank you!`;
+
+        const whatsappUrl = `https://wa.me/916300859856?text=${encodeURIComponent(text)}`;
         clearCart();
-        addToast("Order placed successfully!", "success");
-        router.push(`/checkout/success?orderId=${orderId}&method=whatsapp`);
+        window.location.href = whatsappUrl;
         return;
       }
 
@@ -121,7 +140,7 @@ export default function CheckoutPage() {
         name: "Rozana Global",
         description: "Gourmet Foods Checkout",
         order_id: data.razorpayOrder.id,
-        handler: async function (response: any) {
+        handler: async function (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) {
           setIsLoading(true);
           try {
             // Verify payment signature
@@ -145,9 +164,10 @@ export default function CheckoutPage() {
             clearCart();
             addToast("Payment successful! Order confirmed.", "success");
             router.push(`/checkout/success?orderId=${orderId}&method=razorpay`);
-          } catch (verifyErr: any) {
+          } catch (verifyErr: unknown) {
             console.error("Signature verification error:", verifyErr);
-            setErrorMsg(verifyErr.message || "Failed to confirm payment status.");
+            const msg = verifyErr instanceof Error ? verifyErr.message : "Failed to confirm payment status.";
+            setErrorMsg(msg);
             setIsLoading(false);
           }
         },
@@ -170,9 +190,10 @@ export default function CheckoutPage() {
       const rzp = new window.Razorpay(options);
       rzp.open();
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Checkout process failure:", err);
-      setErrorMsg(err.message || "Checkout failed. Please try again.");
+      const msg = err instanceof Error ? err.message : "Checkout failed. Please try again.";
+      setErrorMsg(msg);
       setIsLoading(false);
     }
   };
@@ -235,13 +256,12 @@ export default function CheckoutPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-brand-brown/70 uppercase tracking-widest mb-2 font-display">Email Address *</label>
+              <label className="block text-[10px] font-bold text-brand-brown/70 uppercase tracking-widest mb-2 font-display">Email Address (Optional)</label>
               <input
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="john@example.com"
+                placeholder="john@example.com (optional)"
                 className="w-full px-4 py-2.5 bg-brand-cream border-[3px] border-brand-brown rounded-none text-sm font-bold placeholder-brand-brown/30 focus:outline-none focus:bg-brand-beige"
               />
             </div>

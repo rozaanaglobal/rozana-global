@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 export async function GET() {
   try {
@@ -108,7 +109,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Missing product ID" }, { status: 400 });
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.ProductUpdateInput = {};
     if (name) updateData.name = name.trim();
     if (teluguName !== undefined) updateData.teluguName = teluguName ? teluguName.trim() : null;
     if (description !== undefined) updateData.description = description ? description.trim() : null;
@@ -135,7 +136,7 @@ export async function PUT(request: Request) {
     if (stock !== undefined) updateData.stock = parseInt(stock);
     if (isFeatured !== undefined) updateData.isFeatured = !!isFeatured;
     if (isActive !== undefined) updateData.isActive = !!isActive;
-    if (categoryId !== undefined) updateData.categoryId = categoryId;
+    if (categoryId !== undefined) updateData.category = { connect: { id: categoryId } };
     if (variants !== undefined) updateData.variants = variants || null;
 
     const product = await prisma.product.update({

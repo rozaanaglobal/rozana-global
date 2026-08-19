@@ -36,8 +36,10 @@ function SuccessContent() {
   // Fetch order details for order confirmation card
   useEffect(() => {
     if (!orderId) {
-      setError("No order ID provided.");
-      setLoading(false);
+      queueMicrotask(() => {
+        setError("No order ID provided.");
+        setLoading(false);
+      });
       return;
     }
 
@@ -129,7 +131,7 @@ function SuccessContent() {
               <div className="space-y-1 text-xs font-semibold">
                 <p><strong>Customer Name:</strong> {order.customerName}</p>
                 <p><strong>Phone:</strong> {order.phone}</p>
-                <p><strong>Email:</strong> {order.email}</p>
+                {order.email && <p><strong>Email:</strong> {order.email}</p>}
                 <p><strong>Address:</strong> {order.address}</p>
               </div>
 
@@ -155,7 +157,7 @@ function SuccessContent() {
         {method === "whatsapp" && order && (
           <div className="p-4 bg-emerald-50 border-2 border-brand-brown rounded-none space-y-4 text-emerald-950 text-sm shadow-[3px_3px_0_0_var(--brand-green)]">
             <p className="leading-relaxed font-semibold">
-              We are opening WhatsApp to share your order. If it doesn't open automatically, please click below to send your invoice to our order desk.
+              We are opening WhatsApp to share your order. If it doesn&apos;t open automatically, please click below to send your invoice to our order desk.
             </p>
             <a
               href={getWhatsAppLink()}

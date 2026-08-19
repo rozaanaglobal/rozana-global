@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageSquare, ShieldCheck, Truck, Star, Award, Compass, ChevronRight, Leaf, Package, Globe, Phone } from "lucide-react";
+import { MessageSquare, ShieldCheck, Truck, Star, Award, Compass, ChevronRight, Leaf, Package, Globe, Phone, MapPin, FileText, Download } from "lucide-react";
 import { useShop, Product } from "@/context/ShopContext";
 import ProductCard from "./ProductCard";
 import Navbar from "./Navbar";
@@ -16,17 +16,43 @@ interface Category {
   imageUrl: string | null;
 }
 
+interface KuwaitBannerData {
+  title1?: string;
+  title2?: string;
+  description?: string;
+  stat1Val?: string;
+  stat1Label?: string;
+  stat2Val?: string;
+  stat2Label?: string;
+  stat3Val?: string;
+  stat3Label?: string;
+  whatsapp?: string;
+  imageUrl?: string;
+  pdfUrl?: string;
+  pdfButtonText?: string;
+}
+
+interface HeroImageData {
+  slide0?: string;
+  slide1?: string;
+  slide2?: string;
+}
+
 interface HomePageProps {
   categories: Category[];
   featuredProducts: Product[];
   globalPromoBanner?: string;
+  kuwaitBanner?: KuwaitBannerData | null;
+  heroImages?: HeroImageData | null;
 }
 
-export default function HomePageClient({ categories, featuredProducts, globalPromoBanner = "🚚 Express Shipping Across India  |  WhatsApp Orders: +91 6300 859 856  |  Ships to Kuwait 🇰🇼" }: HomePageProps) {
+export default function HomePageClient({ categories, featuredProducts, globalPromoBanner = "🚚 Express Shipping Across India  |  WhatsApp Orders: +91 6300 859 856  |  Ships to Kuwait 🇰🇼", kuwaitBanner, heroImages }: HomePageProps) {
   const { currency } = useShop();
   const [showLoader, setShowLoader] = useState(false);
   const [loaderFadeOut, setLoaderFadeOut] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
+  const [confetti, setConfetti] = useState<Array<{ id: number; x: number; color: string; w: number; h: number; delay: number; duration: number; drift: number; rotate: number; shape: string }>>([]);
+  const confettiRef = useRef(false);
 
   // Custom category display order
   const CATEGORY_ORDER = ["honey", "dry-fruits", "dates", "spices", "chocolates", "imported-foods", "perfumes-saffron"];
@@ -42,6 +68,33 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [activeTestimonial, setActiveTestimonial] = useState(0);
 
+  // ── Confetti on every page load/refresh ──
+  useEffect(() => {
+    if (confettiRef.current) return;
+    confettiRef.current = true;
+    const COLORS = ['#7A1C26','#1B3B22','#F4C542','#E87C4E','#4EA7F4','#B44FD4','#F45F8C','#4FD48A','#F4E14F','#D4AF37'];
+    const SHAPES = ['rect','circle','ribbon'];
+    const pieces = Array.from({ length: 130 }, (_, i) => {
+      const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      const base = 6 + Math.random() * 10;
+      return {
+        id: i,
+        x: Math.random() * 100,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        w: shape === 'ribbon' ? base * 0.4 : base,
+        h: shape === 'ribbon' ? base * 3 : base,
+        delay: Math.random() * 700,
+        duration: 2000 + Math.random() * 1500,
+        drift: -80 + Math.random() * 160,
+        rotate: 360 + Math.random() * 720,
+        shape,
+      };
+    });
+    setConfetti(pieces);
+    const timer = setTimeout(() => setConfetti([]), 4200);
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -54,19 +107,19 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
 
   const heroSlides = [
     {
-      img: "/images/hero/dates-saffron.png",
+      img: heroImages?.slide0 || "/images/hero/dates-saffron.png",
       label: "Saudi Dates & Saffron",
       heading: "Finest Saudi Dates,\nStraight to Your Door",
       sub: "Authentic Ajwa, Mabroom & Safawi dates sourced directly from Madinah farms.",
     },
     {
-      img: "/images/hero/spices.png",
+      img: heroImages?.slide1 || "/images/hero/spices.png",
       label: "Premium Spices",
       heading: "Guntur Spices &\nAromatic Blends",
       sub: "Hand-ground biryani masalas, cardamom, and exotic spice blends for the finest cooking.",
     },
     {
-      img: "/images/hero/honey.png",
+      img: heroImages?.slide2 || "/images/hero/honey.png",
       label: "Pure Wild Honey",
       heading: "100% Pure Honey,\nNature's Gold",
       sub: "Wild-harvested pure honey, rich in flavour and packed with natural goodness.",
@@ -84,7 +137,9 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
     if (typeof window !== "undefined") {
       const shown = sessionStorage.getItem("rozana_loading_shown");
       if (shown !== "true") {
-        setShowLoader(true);
+        queueMicrotask(() => {
+          setShowLoader(true);
+        });
         // Begin fade out after 500ms
         const fadeTimer = setTimeout(() => {
           setLoaderFadeOut(true);
@@ -125,6 +180,15 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
     "imported-foods": "/images/categories/imported-foods.png",
     "perfumes-saffron": "/images/categories/perfumes-saffron.png",
     default: "/images/categories/honey.png",
+  };
+
+  const getCategoryImage = (cat: { slug: string; imageUrl?: string | null }) => {
+    const localDefault = CATEGORY_IMAGES[cat.slug] || CATEGORY_IMAGES["default"];
+    if (!cat.imageUrl) return localDefault;
+    if (cat.imageUrl.startsWith("/images/categories/") && cat.imageUrl.endsWith(".jpg")) {
+      return localDefault;
+    }
+    return cat.imageUrl;
   };
 
   const whyChooseUs = [
@@ -218,6 +282,50 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
 
   return (
     <>
+      {/* ── CONFETTI ── */}
+      {confetti.length > 0 && (
+        <div className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden">
+          <style>{`
+            @keyframes confettiFall {
+              0%   { opacity: 1; }
+              85%  { opacity: 1; }
+              100% { opacity: 0; }
+            }
+          `}</style>
+          {confetti.map((p) => (
+            <div
+              key={p.id}
+              style={{
+                position: 'absolute',
+                left: `${p.x}%`,
+                top: '-24px',
+                width: p.w,
+                height: p.h,
+                backgroundColor: p.color,
+                borderRadius: p.shape === 'circle' ? '50%' : '2px',
+                opacity: 0,
+                animation: `confettiFall ${p.duration}ms ease-in ${p.delay}ms forwards`,
+                transform: 'translateY(0)',
+                transition: `transform ${p.duration}ms ease-in ${p.delay}ms`,
+                willChange: 'transform',
+              }}
+              ref={(el) => {
+                if (!el) return;
+                const dur = p.duration;
+                const delay = p.delay;
+                const drift = p.drift;
+                const rotate = p.rotate;
+                requestAnimationFrame(() => {
+                  setTimeout(() => {
+                    if (el) el.style.transform = `translateY(110vh) translateX(${drift}px) rotate(${rotate}deg)`;
+                  }, delay + 20);
+                });
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       {/* Startup Loader */}
       {showLoader && (
         <div 
@@ -291,7 +399,7 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
             ANNOUNCEMENT BANNER
         ═══════════════════════════════════════════════ */}
         <div className="pt-[90px] md:pt-[110px]">
-          <div className="text-brand-cream text-center text-[11px] font-semibold tracking-[0.2em] uppercase py-2.5 px-4" style={{ backgroundColor: '#7A1C26' }}>
+          <div className="text-brand-cream text-center text-[11px] font-semibold tracking-[0.2em] uppercase py-2.5 px-4 overflow-hidden" style={{ backgroundColor: '#7A1C26' }}>
             <div className="flex animate-marquee whitespace-nowrap group-hover:[animation-play-state:paused]">
             <span className="mx-4 font-black tracking-widest uppercase">
               {globalPromoBanner}
@@ -303,6 +411,40 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
               {globalPromoBanner}
             </span>
           </div>
+          </div>
+        </div>
+
+        {/* ── QUICK CATEGORY BUBBLE STRIP ── */}
+        <div className="bg-brand-cream border-b border-brand-brown/8 py-5">
+          <div className="flex items-start justify-center flex-wrap gap-x-6 gap-y-4 px-4 sm:px-8 max-w-5xl mx-auto">
+            {sortedCategories.map((cat) => {
+              const img = getCategoryImage(cat);
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/shop?category=${cat.slug}`}
+                  className="flex flex-col items-center gap-2.5 group cursor-pointer"
+                >
+                  <div className="relative w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full overflow-hidden border-2 border-brand-brown/15 group-hover:border-[#7A1C26] transition-all duration-300 group-hover:scale-110 shadow-md bg-brand-beige">
+                    <img
+                      src={img}
+                      alt={cat.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      onError={(e) => {
+                        const t = e.currentTarget;
+                        if (!t.dataset.fallback) {
+                          t.dataset.fallback = 'true';
+                          t.src = CATEGORY_IMAGES[cat.slug] || CATEGORY_IMAGES['default'];
+                        }
+                      }}
+                    />
+                  </div>
+                  <span className="text-[11px] sm:text-[12px] font-bold text-center text-brand-brown/75 group-hover:text-[#7A1C26] transition-colors uppercase tracking-wide leading-tight max-w-[88px]">
+                    {cat.name}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -442,7 +584,7 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
 
               <div className="flex overflow-x-auto sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 pb-6 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
                 {sortedCategories.map((cat) => {
-                  const img = CATEGORY_IMAGES[cat.slug] ?? CATEGORY_IMAGES["default"];
+                  const img = getCategoryImage(cat);
                   return (
                     <div key={cat.id} className="min-w-[40vw] sm:min-w-0 shrink-0 flex">
                       <Link
@@ -452,12 +594,20 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
                         <div
                           className="relative w-20 h-20 rounded-full flex items-center justify-center overflow-hidden border-2 border-brand-brown/10 group-hover:border-brand-gold/50 group-hover:scale-110 transition-all duration-300 shrink-0 shadow-sm"
                         >
-                          <Image
+                          <img
                             src={img}
                             alt={cat.name}
-                            fill
-                            sizes="80px"
-                            className="object-cover transition-transform duration-500 group-hover:scale-110"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallback) {
+                                target.dataset.fallback = "true";
+                                const fallback = CATEGORY_IMAGES[cat.slug] || CATEGORY_IMAGES["default"];
+                                if (fallback) {
+                                  target.src = fallback;
+                                }
+                              }
+                            }}
                           />
                         </div>
                         <span className="text-[11px] font-bold tracking-wide uppercase text-center text-brand-brown/80 group-hover:text-brand-brown leading-tight">
@@ -526,17 +676,17 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
                     <span className="text-3xl">🇮🇳</span>
                   </div>
                   <h2 className="text-white font-bold leading-tight text-3xl sm:text-5xl">
-                    Imported from Kuwait,<br />
-                    <span style={{ color: '#FAF8F5', opacity: 0.8 }}>Delivered Directly to You</span>
+                    {kuwaitBanner?.title1 || "Imported from Kuwait,"}<br />
+                    <span style={{ color: '#FAF8F5', opacity: 0.8 }}>{kuwaitBanner?.title2 || "Delivered Directly to You"}</span>
                   </h2>
                   <p className="text-white/65 text-base leading-relaxed max-w-md">
-                    Rozana Global links Indian customers to authentic Gulf products — premium Saudi dates, Gulf chocolates, Axe perfume oils, and more via our direct trade desk.
+                    {kuwaitBanner?.description || "Rozana Global links Indian customers to authentic Gulf products — premium Saudi dates, Gulf chocolates, Axe perfume oils, and more via our direct trade desk."}
                   </p>
                   <div className="flex flex-wrap gap-8">
                     {[
-                      { val: "₹600", label: "Flat Pack & Ship Charge" },
-                      { val: "100%", label: "Genuine Import Guarantee" },
-                      { val: "2 Days", label: "Average Dispatch Time" },
+                      { val: kuwaitBanner?.stat1Val || "₹600", label: kuwaitBanner?.stat1Label || "Flat Pack & Ship Charge" },
+                      { val: kuwaitBanner?.stat2Val || "100%", label: kuwaitBanner?.stat2Label || "Genuine Import Guarantee" },
+                      { val: kuwaitBanner?.stat3Val || "2 Days", label: kuwaitBanner?.stat3Label || "Average Dispatch Time" },
                     ].map((stat, i) => (
                       <div key={i}>
                         <div className="text-2xl font-bold text-white">{stat.val}</div>
@@ -544,21 +694,33 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
                       </div>
                     ))}
                   </div>
-                  <a
-                    href="https://wa.me/916300859856"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-white px-7 py-3.5 rounded-full hover:bg-[#7A1C26]/90 transition-all duration-300 hover:scale-[1.02] shadow-lg"
-                    style={{ backgroundColor: '#7A1C26' }}
-                  >
-                    <MessageSquare className="h-4 w-4" /> Order via WhatsApp
-                  </a>
+                  <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                    <a
+                      href={`https://wa.me/${kuwaitBanner?.whatsapp || "916300859856"}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-white px-7 py-3.5 rounded-full hover:bg-[#7A1C26]/90 transition-all duration-300 hover:scale-[1.02] shadow-lg"
+                      style={{ backgroundColor: '#7A1C26' }}
+                    >
+                      <MessageSquare className="h-4 w-4" /> Order via WhatsApp
+                    </a>
+
+                    <a
+                      href={kuwaitBanner?.pdfUrl || "/Rozana_Global_Product_Catalog.pdf"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 px-6 py-3.5 rounded-full transition-all duration-300 hover:scale-[1.02] shadow-lg backdrop-blur-sm"
+                    >
+                      <Download className="h-4 w-4" /> {kuwaitBanner?.pdfButtonText || "Download Catalog (PDF)"}
+                    </a>
+                  </div>
                 </div>
                 <div className="w-full lg:w-1/2">
                   <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/3]">
                     <Image
-                      src="/images/products/Dates Mabroom saudi.jpg"
-                      alt="Premium Saudi dates"
+                      src={kuwaitBanner?.imageUrl || "/images/products/Dates Mabroom saudi.jpg"}
+                      alt="Import Banner"
                       fill
                       className="object-cover"
                     />
@@ -575,7 +737,7 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
           <section className="py-20 bg-brand-cream border-y border-brand-brown/10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="text-center mb-14">
-                <span className="text-xs font-bold uppercase tracking-[0.35em]" style={{ color: '#7A1C26' }}>Editor's Pick</span>
+                <span className="text-xs font-bold uppercase tracking-[0.35em]" style={{ color: '#7A1C26' }}>Editor&apos;s Pick</span>
                 <h2 className="mt-2 text-3xl sm:text-5xl font-bold text-brand-brown">
                   <span className="relative inline-block">
                     Our Finest Selection
@@ -676,14 +838,14 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
               {/* Active testimonial large */}
               <div className="max-w-3xl mx-auto text-center mb-10">
                 <div className="bg-white rounded-3xl p-10 shadow-xl border border-brand-brown/10 relative">
-                  <div className="text-6xl absolute -top-5 left-10 opacity-20 font-serif" style={{ color: '#7A1C26' }}>"</div>
+                  <div className="text-6xl absolute -top-5 left-10 opacity-20 font-serif" style={{ color: '#7A1C26' }}>&quot;</div>
                   <div className="flex items-center justify-center gap-1 mb-5">
                     {[...Array(testimonials[activeTestimonial].rating)].map((_, i) => (
                       <Star key={i} className="h-5 w-5 fill-amber-400 text-amber-400" />
                     ))}
                   </div>
                   <p className="text-brand-brown/80 text-lg leading-relaxed italic mb-6">
-                    "{testimonials[activeTestimonial].quote}"
+                    &quot;{testimonials[activeTestimonial].quote}&quot;
                   </p>
                   <div className="flex items-center justify-center gap-3">
                     <div
@@ -725,7 +887,7 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
               <p className="text-brand-brown/60 text-base max-w-xl mx-auto mb-10">
                 Reach us via WhatsApp for custom orders, bulk enquiries, wedding packs, or any questions — we respond fast.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center mb-14">
                 <a
                   href="https://wa.me/916300859856"
                   target="_blank"
@@ -742,6 +904,47 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
                 >
                   <Phone className="h-4 w-4" /> Call +91 6300 859 856
                 </a>
+              </div>
+
+              {/* Address Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto text-left">
+                {/* Kuwait */}
+                <div className="rounded-2xl border border-brand-brown/10 bg-white/60 p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: 'rgba(122,28,38,0.1)' }}>
+                      <MapPin className="h-4 w-4" style={{ color: '#7A1C26' }} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#7A1C26' }}>Kuwait Office</p>
+                      <p className="text-sm font-bold text-brand-brown">🇰🇼 Abu Halifa, Kuwait</p>
+                    </div>
+                  </div>
+                  <p className="text-sm font-bold text-brand-brown leading-relaxed pl-12">
+                    Block 1, Dubai Street<br />
+                    Opp. Majid, Old Day Fresh Back Side<br />
+                    Building No: 15, F1<br />
+                    Kuwait<br />
+                    Ph: +965 6066 3909
+                  </p>
+                </div>
+
+                {/* Guntur */}
+                <div className="rounded-2xl border border-brand-brown/10 bg-white/60 p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: 'rgba(122,28,38,0.1)' }}>
+                      <MapPin className="h-4 w-4" style={{ color: '#7A1C26' }} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#7A1C26' }}>India Office</p>
+                      <p className="text-sm font-bold text-brand-brown">🇮🇳 Guntur, Andhra Pradesh, India</p>
+                    </div>
+                  </div>
+                  <p className="text-sm font-bold text-brand-brown leading-relaxed pl-12">
+                    Vasavinagar Main Road<br />
+                    Guntur – 522001, Andhra Pradesh, India<br />
+                    Ph: +91 6300 859 856
+                  </p>
+                </div>
               </div>
             </div>
           </section>

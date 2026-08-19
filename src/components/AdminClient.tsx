@@ -23,6 +23,9 @@ import {
   RefreshCw,
   Upload,
   Loader2,
+  Save,
+  FileText,
+  Download,
 } from "lucide-react";
 import { useShop, ProductVariant } from "@/context/ShopContext";
 
@@ -82,6 +85,7 @@ interface Category {
   id: string;
   name: string;
   slug: string;
+  imageUrl?: string | null;
 }
 
 interface PromoCode {
@@ -101,7 +105,7 @@ export default function AdminClient() {
   const router = useRouter();
   const { addToast } = useShop();
 
-  const [activeTab, setActiveTab] = useState<"dashboard" | "orders" | "products" | "promocodes" | "settings">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "orders" | "products" | "promocodes" | "categories" | "settings">("dashboard");
 
   // Global states
   const [stats, setStats] = useState({ ordersCount: 0, productsCount: 0, totalRevenue: 0 });
@@ -118,6 +122,30 @@ export default function AdminClient() {
   });
   const [isUploadingPopup, setIsUploadingPopup] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingCategoryId, setUploadingCategoryId] = useState<string | null>(null);
+  const [isSavingBanner, setIsSavingBanner] = useState(false);
+  const [heroImages, setHeroImages] = useState({ slide0: "", slide1: "", slide2: "" });
+  const [isSavingHeroImages, setIsSavingHeroImages] = useState(false);
+  const [isUploadingHeroSlide, setIsUploadingHeroSlide] = useState<number | null>(null);
+
+  // Category management
+  const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
+  const [addCategoryForm, setAddCategoryForm] = useState({ name: "", slug: "", imageUrl: "" });
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
+  const [bannerContent, setBannerContent] = useState({
+    title1: "Imported from Kuwait,",
+    title2: "Delivered Directly to You",
+    description: "Rozana Global links Indian customers to authentic Gulf products — premium Saudi dates, Gulf chocolates, Axe perfume oils, and more via our direct trade desk.",
+    stat1Val: "₹600", stat1Label: "Flat Pack & Ship Charge",
+    stat2Val: "100%", stat2Label: "Genuine Import Guarantee",
+    stat3Val: "2 Days", stat3Label: "Average Dispatch Time",
+    whatsapp: "916300859856",
+    imageUrl: "/images/products/Dates Mabroom saudi.jpg",
+    pdfUrl: "",
+    pdfButtonText: "Download Catalog (PDF)",
+  });
 
   const [loading, setLoading] = useState(true);
 
@@ -246,6 +274,25 @@ export default function AdminClient() {
         } catch (e) {}
       }
 
+      // 9. Load Kuwait Banner
+      const bannerRes = await fetch("/api/admin/settings?key=KUWAIT_BANNER");
+      const bannerData = await bannerRes.json();
+      if (bannerRes.ok && bannerData.setting?.value) {
+        try {
+          const parsed = JSON.parse(bannerData.setting.value);
+          setBannerContent((prev) => ({ ...prev, ...parsed }));
+        } catch (e) {}
+      }
+
+      // 10. Load Hero Images
+      const heroRes = await fetch("/api/admin/settings?key=HERO_IMAGES");
+      const heroData = await heroRes.json();
+      if (heroRes.ok && heroData.setting?.value) {
+        try {
+          setHeroImages(JSON.parse(heroData.setting.value));
+        } catch (e) {}
+      }
+
       // 7. Load Promo Codes
       const codesRes = await fetch("/api/admin/promocodes");
       const codesData = await codesRes.json();
@@ -261,7 +308,9 @@ export default function AdminClient() {
   };
 
   useEffect(() => {
-    loadDashboardData();
+    queueMicrotask(() => {
+      loadDashboardData();
+    });
   }, []);
 
   const handleLogout = async () => {
@@ -274,6 +323,76 @@ export default function AdminClient() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  // Save Hero Images
+  const handleSaveHeroImages = async () => {
+    setIsSavingHeroImages(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: "HERO_IMAGES", value: JSON.stringify(heroImages) }),
+      });
+      if (res.ok) addToast("Hero images saved! Redeploy or wait for cache to refresh.", "success");
+      else addToast("Failed to save hero images.", "error");
+    } catch { addToast("Network error", "error"); }
+    finally { setIsSavingHeroImages(false); }
+  };
+
+  const handleHeroSlideUpload = async (slideIndex: number, file: File) => {
+    setIsUploadingHeroSlide(slideIndex);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (res.ok) {
+        const key = `slide${slideIndex}` as keyof typeof heroImages;
+        setHeroImages((prev) => ({ ...prev, [key]: data.imageUrl }));
+        addToast(`Slide ${slideIndex + 1} image uploaded!`, "success");
+      } else { addToast(data.error || "Upload failed", "error"); }
+    } catch { addToast("Upload error", "error"); }
+    finally { setIsUploadingHeroSlide(null); }
+  };
+
+  // Add Category
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsAddingCategory(true);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(addCategoryForm),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCategories((prev) => [...prev, data.category].sort((a, b) => a.name.localeCompare(b.name)));
+        addToast(`Category "${data.category.name}" created!`, "success");
+        setShowAddCategoryModal(false);
+        setAddCategoryForm({ name: "", slug: "", imageUrl: "" });
+      } else { addToast(data.error || "Failed to create category", "error"); }
+    } catch { addToast("Network error", "error"); }
+    finally { setIsAddingCategory(false); }
+  };
+
+  // Edit Category Name
+  const handleSaveCategoryName = async (catId: string) => {
+    if (!editingCategoryName.trim()) return;
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: catId, name: editingCategoryName.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCategories((prev) => prev.map((c) => c.id === catId ? { ...c, name: data.category.name } : c));
+        addToast("Category name updated!", "success");
+        setEditingCategoryId(null);
+      } else { addToast(data.error || "Failed to rename", "error"); }
+    } catch { addToast("Network error", "error"); }
   };
 
   // Update Exchange Rate
@@ -506,6 +625,30 @@ export default function AdminClient() {
     }
   };
 
+  // Delete Order
+  const handleDeleteOrder = async (orderId: string) => {
+    if (!window.confirm(`Are you sure you want to delete order #${orderId.slice(-6).toUpperCase()}? This action cannot be undone.`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/orders?orderId=${orderId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast("Order deleted successfully.", "success");
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        if (selectedOrder?.id === orderId) {
+          setSelectedOrder(null);
+        }
+      } else {
+        addToast(data.error || "Failed to delete order.", "error");
+      }
+    } catch {
+      addToast("Error deleting order.", "error");
+    }
+  };
+
   // Product Delete
   const handleDeleteProduct = async (prodId: string) => {
     if (!confirm("Are you sure you want to delete this product?")) return;
@@ -552,11 +695,11 @@ export default function AdminClient() {
       isActive: prodForm.isActive,
       categoryId: prodForm.categoryId,
       variants: prodForm.variants.map((v) => ({
-        packWeight: parseFloat(v.packWeight as any),
+        packWeight: parseFloat(String(v.packWeight)),
         weightUnit: v.weightUnit,
-        priceINR: parseFloat(v.priceINR as any),
-        priceKWD: parseFloat(v.priceKWD as any),
-        stock: parseInt(v.stock as any),
+        priceINR: parseFloat(String(v.priceINR)),
+        priceKWD: parseFloat(String(v.priceKWD)),
+        stock: parseInt(String(v.stock)),
       })),
     };
 
@@ -694,7 +837,7 @@ export default function AdminClient() {
     }));
   };
 
-  const updateVariantRow = (idx: number, field: keyof ProductVariant, val: any) => {
+  const updateVariantRow = (idx: number, field: keyof ProductVariant, val: string | number) => {
     setProdForm((prev) => {
       const newVariants = [...prev.variants];
       newVariants[idx] = {
@@ -724,7 +867,7 @@ export default function AdminClient() {
         query === "" ||
         o.customerName.toLowerCase().includes(query) ||
         o.phone.includes(query) ||
-        o.email.toLowerCase().includes(query) ||
+        (o.email ? o.email.toLowerCase().includes(query) : false) ||
         o.id.toLowerCase().includes(query);
       return matchesStatus && matchesSearch;
     });
@@ -794,8 +937,8 @@ export default function AdminClient() {
     <div className="min-h-screen bg-brand-cream text-brand-brown font-sans flex flex-col md:flex-row">
       
       {/* Sidebar Nav */}
-      <aside className="w-full md:w-64 bg-brand-brown text-brand-beige border-b md:border-b-0 md:border-r border-brand-gold/15 shrink-0 flex flex-col justify-between py-6">
-        <div className="space-y-8">
+      <aside className="w-full md:w-64 bg-brand-brown text-brand-beige border-b md:border-b-0 md:border-r border-brand-gold/15 shrink-0 flex flex-col md:h-screen">
+        <div className="flex-1 overflow-y-auto py-6 space-y-8 scrollbar-hide">
           {/* Admin title */}
           <div className="px-6">
             <span className="font-serif text-xl font-bold tracking-wide text-brand-cream">
@@ -853,6 +996,17 @@ export default function AdminClient() {
             </button>
 
             <button
+              onClick={() => setActiveTab("categories")}
+              className={`px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer ${
+                activeTab === "categories"
+                  ? "bg-brand-gold text-brand-cream border-l-4 border-brand-brown"
+                  : "hover:bg-brand-cream/10"
+              }`}
+            >
+              <ShoppingBag className="h-4.5 w-4.5" /> Categories
+            </button>
+
+            <button
               onClick={() => setActiveTab("settings")}
               className={`px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer ${
                 activeTab === "settings"
@@ -866,7 +1020,7 @@ export default function AdminClient() {
         </div>
 
         {/* Footer info & logout */}
-        <div className="px-6 space-y-4 pt-6 border-t border-brand-gold/15">
+        <div className="px-6 py-6 space-y-4 border-t border-brand-gold/15 shrink-0">
           <div className="flex items-center gap-3 text-xs text-brand-beige/60 font-medium">
             <User className="h-4 w-4 text-brand-gold" />
             <span>Rozana Global Desk</span>
@@ -882,7 +1036,7 @@ export default function AdminClient() {
       </aside>
 
       {/* Main Panel Content */}
-      <main className="flex-grow p-6 md:p-10 overflow-y-auto max-w-7xl mx-auto w-full">
+      <main className="flex-grow p-6 md:p-10 overflow-y-auto scrollbar-hide max-w-7xl mx-auto w-full">
         
         {/* Tab 1: Dashboard Overview */}
         {activeTab === "dashboard" && (
@@ -935,7 +1089,7 @@ export default function AdminClient() {
               <h3 className="font-serif text-lg font-bold p-5 bg-[#F5EBE6]/30 border-b border-brand-gold/10">
                 Recent Orders
               </h3>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scrollbar-hide">
                 <table className="w-full border-collapse text-sm text-left">
                   <thead>
                     <tr className="bg-[#F5EBE6]/15 border-b border-brand-gold/10 text-xs font-bold uppercase tracking-wider text-brand-brown/60">
@@ -1026,11 +1180,12 @@ export default function AdminClient() {
 
             {/* Orders Table */}
             <div className="bg-brand-cream border border-brand-gold/15 rounded-lg overflow-hidden luxury-shadow">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scrollbar-hide">
                 <table className="w-full border-collapse text-sm text-left">
                   <thead>
                     <tr className="bg-[#F5EBE6]/20 border-b border-brand-gold/10 text-xs font-bold uppercase tracking-wider text-brand-brown/60">
                       <th className="p-4">ID</th>
+                      <th className="p-4">Date</th>
                       <th className="p-4">Customer Name</th>
                       <th className="p-4">Phone</th>
                       <th className="p-4">Country</th>
@@ -1044,6 +1199,22 @@ export default function AdminClient() {
                     {filteredOrders.map((order) => (
                       <tr key={order.id} className="hover:bg-brand-beige/10">
                         <td className="p-4 font-mono font-bold text-xs uppercase">#{order.id.slice(-6)}</td>
+                        <td className="p-4 text-xs whitespace-nowrap text-brand-brown/70 font-medium">
+                          <div>
+                            {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </div>
+                          <div className="text-[10px] text-brand-brown/45">
+                            {new Date(order.createdAt).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </div>
+                        </td>
                         <td className="p-4 font-semibold">{order.customerName}</td>
                         <td className="p-4">{order.phone}</td>
                         <td className="p-4 text-xs">{order.country}</td>
@@ -1071,18 +1242,27 @@ export default function AdminClient() {
                           </select>
                         </td>
                         <td className="p-4 text-right">
-                          <button
-                            onClick={() => setSelectedOrder(order)}
-                            className="px-2.5 py-1 bg-brand-brown hover:bg-brand-gold text-brand-cream text-[10px] font-bold rounded transition-colors cursor-pointer"
-                          >
-                            View Receipt
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setSelectedOrder(order)}
+                              className="px-2.5 py-1 bg-brand-brown hover:bg-brand-gold text-brand-cream text-[10px] font-bold rounded transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              View Receipt
+                            </button>
+                            <button
+                              onClick={() => handleDeleteOrder(order.id)}
+                              title="Delete Order"
+                              className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
                     {filteredOrders.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="p-8 text-center text-brand-brown/40">
+                        <td colSpan={9} className="p-8 text-center text-brand-brown/40">
                           No orders matched your search or status query.
                         </td>
                       </tr>
@@ -1136,7 +1316,7 @@ export default function AdminClient() {
 
             {/* Products Table — grouped by category */}
             <div className="bg-brand-cream border border-brand-gold/15 rounded-lg overflow-hidden luxury-shadow">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scrollbar-hide">
                 <table className="w-full border-collapse text-sm text-left">
                   <thead>
                     <tr className="bg-[#F5EBE6]/20 border-b border-brand-gold/10 text-xs font-bold uppercase tracking-wider text-brand-brown/60">
@@ -1261,7 +1441,7 @@ export default function AdminClient() {
             </div>
 
             <div className="bg-white border border-brand-gold/20 rounded shadow-sm overflow-hidden mt-4">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scrollbar-hide">
                 <table className="w-full border-collapse text-sm text-left">
                   <thead>
                     <tr className="bg-[#F5EBE6]/20 border-b border-brand-gold/10 text-xs font-bold uppercase tracking-wider text-brand-brown/60">
@@ -1327,13 +1507,531 @@ export default function AdminClient() {
           </div>
         )}
 
+        {/* Tab: Categories Image Manager */}
+        {activeTab === "categories" && (
+          <div className="space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-brand-gold/15 pb-4">
+              <div>
+                <h2 className="font-serif text-2xl font-bold">Category Manager</h2>
+                <p className="text-xs text-brand-brown/60 mt-1">Add, rename, or update images for each category. Changes appear on the homepage and shop page.</p>
+              </div>
+              <div className="flex items-center gap-2 mt-3 sm:mt-0">
+                <button
+                  onClick={() => { setAddCategoryForm({ name: "", slug: "", imageUrl: "" }); setShowAddCategoryModal(true); }}
+                  className="px-4 py-2 bg-brand-green hover:bg-[#153017] text-brand-cream text-xs font-bold uppercase tracking-wider rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Category
+                </button>
+                <button
+                  onClick={async () => {
+                    if (!confirm("Reset all categories to default images? This will remove all custom uploaded images.")) return;
+                    setUploadingCategoryId("all");
+                    try {
+                      await Promise.all(
+                        categories.map((cat) =>
+                          fetch("/api/admin/categories", {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: cat.id, imageUrl: null }),
+                          })
+                        )
+                      );
+                      setCategories((prev) => prev.map((c) => ({ ...c, imageUrl: null })));
+                      addToast("All categories reset to default images", "success");
+                    } catch {
+                      addToast("Failed to reset categories", "error");
+                    } finally {
+                      setUploadingCategoryId(null);
+                    }
+                  }}
+                  className="px-4 py-2 border border-red-200 text-red-700 hover:bg-red-50 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset Images
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {categories.map((cat) => {
+                const LOCAL_IMAGES: Record<string, string> = {
+                  honey: "/images/categories/honey.png",
+                  "dry-fruits": "/images/categories/dry-fruits.png",
+                  dates: "/images/categories/dates.png",
+                  spices: "/images/categories/spices.png",
+                  chocolates: "/images/categories/chocolates.png",
+                  "imported-foods": "/images/categories/imported-foods.png",
+                  "perfumes-saffron": "/images/categories/perfumes-saffron.png",
+                };
+                const isUploading = uploadingCategoryId === cat.id;
+                const isCustom = !!cat.imageUrl && !(cat.imageUrl.startsWith("/images/categories/") && cat.imageUrl.endsWith(".jpg"));
+                const previewSrc = isCustom && cat.imageUrl ? cat.imageUrl : (LOCAL_IMAGES[cat.slug] || null);
+                return (
+                  <div key={cat.id} className="bg-brand-cream border border-brand-gold/20 rounded-xl overflow-hidden luxury-shadow flex flex-col">
+                    {/* Image preview */}
+                    <div className="relative w-full aspect-square bg-white border-b border-brand-gold/10">
+                      {previewSrc ? (
+                        <>
+                          <img
+                            src={previewSrc}
+                            alt={cat.name}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallback) {
+                                target.dataset.fallback = "true";
+                                const local = LOCAL_IMAGES[cat.slug];
+                                if (local) {
+                                  target.src = local;
+                                } else {
+                                  target.style.display = "none";
+                                }
+                              }
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-black/0 hover:bg-black/10 transition-colors" />
+                          <span className={`absolute top-2 left-2 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isCustom ? "bg-brand-green/90 text-white" : "bg-brand-brown/60 text-white"}`}>
+                            {isCustom ? "Custom" : "Default"}
+                          </span>
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-brand-brown/30 gap-2">
+                          <Upload className="h-8 w-8" />
+                          <span className="text-xs font-semibold uppercase">No Image Set</span>
+                        </div>
+                      )}
+                      {isUploading && (
+                        <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+                          <Loader2 className="h-8 w-8 animate-spin text-brand-gold" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Info & Upload */}
+                    <div className="p-4 flex flex-col gap-3 flex-grow">
+                      <div>
+                        {editingCategoryId === cat.id ? (
+                          <div className="flex gap-1.5 items-center">
+                            <input
+                              autoFocus
+                              className="flex-1 px-2 py-1 border border-brand-gold/40 rounded text-sm font-bold focus:outline-none focus:border-brand-gold"
+                              value={editingCategoryName}
+                              onChange={(e) => setEditingCategoryName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleSaveCategoryName(cat.id);
+                                if (e.key === "Escape") setEditingCategoryId(null);
+                              }}
+                            />
+                            <button onClick={() => handleSaveCategoryName(cat.id)} className="p-1.5 bg-brand-green hover:bg-[#153017] text-white rounded cursor-pointer" title="Save"><Save className="h-3.5 w-3.5" /></button>
+                            <button onClick={() => setEditingCategoryId(null)} className="p-1.5 border border-brand-gold/30 text-brand-brown rounded cursor-pointer" title="Cancel"><X className="h-3.5 w-3.5" /></button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-sm text-brand-brown flex-1">{cat.name}</p>
+                            <button
+                              onClick={() => { setEditingCategoryId(cat.id); setEditingCategoryName(cat.name); }}
+                              className="p-1 hover:bg-brand-gold/20 rounded transition-colors cursor-pointer"
+                              title="Rename category"
+                            >
+                              <Edit2 className="h-3.5 w-3.5 text-brand-brown/50" />
+                            </button>
+                          </div>
+                        )}
+                        <p className="text-[10px] text-brand-brown/50 font-mono">{cat.slug}</p>
+                      </div>
+
+                      <label className={`relative w-full py-2.5 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed transition-all text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                        isUploading
+                          ? "border-brand-gold/30 text-brand-brown/30 cursor-not-allowed"
+                          : "border-brand-gold/40 text-brand-brown hover:border-brand-gold hover:bg-brand-gold/5"
+                      }`}>
+                        <Upload className="h-3.5 w-3.5" />
+                        {isCustom ? "Replace Image" : "Upload Custom Image"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={isUploading}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setUploadingCategoryId(cat.id);
+                            try {
+                              const formData = new FormData();
+                              formData.append("file", file);
+                              const uploadRes = await fetch("/api/admin/upload", { method: "POST", body: formData });
+                              const uploadData = await uploadRes.json();
+                              if (!uploadRes.ok) { addToast(uploadData.error || "Upload failed", "error"); return; }
+
+                              const updateRes = await fetch("/api/admin/categories", {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: cat.id, imageUrl: uploadData.imageUrl }),
+                              });
+                              const updateData = await updateRes.json();
+                              if (updateRes.ok) {
+                                addToast(`${cat.name} image updated!`, "success");
+                                setCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, imageUrl: uploadData.imageUrl } : c));
+                              } else {
+                                addToast(updateData.error || "Failed to update category", "error");
+                              }
+                            } catch (err) {
+                              addToast("Network error during upload", "error");
+                            } finally {
+                              setUploadingCategoryId(null);
+                              e.target.value = "";
+                            }
+                          }}
+                        />
+                      </label>
+
+                      {cat.imageUrl && (
+                        <button
+                          onClick={async () => {
+                            if (!confirm(`Remove image for "${cat.name}"?`)) return;
+                            setUploadingCategoryId(cat.id);
+                            try {
+                              const res = await fetch("/api/admin/categories", {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: cat.id, imageUrl: null }),
+                              });
+                              if (res.ok) {
+                                addToast(`${cat.name} image removed`, "success");
+                                setCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, imageUrl: null } : c));
+                              } else {
+                                addToast("Failed to remove image", "error");
+                              }
+                            } catch { addToast("Network error", "error"); }
+                            finally { setUploadingCategoryId(null); }
+                          }}
+                          className="w-full py-2 text-xs font-bold uppercase tracking-wider text-red-700 hover:bg-red-50 rounded-lg border border-red-200 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 inline mr-1" /> Remove Image
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Tab 4: Settings & Rates */}
         {activeTab === "settings" && (
           <div className="space-y-8">
             <h2 className="font-serif text-2xl font-bold border-b border-brand-gold/15 pb-4">Global Shop Settings</h2>
-            
+
+            {/* ── Kuwait Banner Editor ── */}
+            <div className="bg-brand-cream border border-brand-gold/15 rounded-xl p-6 luxury-shadow space-y-6">
+              <div className="flex items-center justify-between border-b border-brand-gold/10 pb-3">
+                <div>
+                  <h3 className="font-serif text-lg font-bold">Homepage Banner</h3>
+                  <p className="text-xs text-brand-brown/60 mt-0.5">Edit the green &quot;Imported from Kuwait&quot; section on the homepage.</p>
+                </div>
+                <button
+                  disabled={isSavingBanner}
+                  onClick={async () => {
+                    setIsSavingBanner(true);
+                    try {
+                      const res = await fetch("/api/admin/settings", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ key: "KUWAIT_BANNER", value: JSON.stringify(bannerContent) }),
+                      });
+                      if (res.ok) addToast("Banner saved!", "success");
+                      else addToast("Failed to save banner", "error");
+                    } catch { addToast("Network error", "error"); }
+                    finally { setIsSavingBanner(false); }
+                  }}
+                  className="px-5 py-2 bg-brand-brown hover:bg-brand-gold text-brand-cream text-xs font-bold uppercase tracking-wider rounded-lg transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                >
+                  {isSavingBanner ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Save Banner
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Title 1 */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Heading Line 1</label>
+                  <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                    value={bannerContent.title1}
+                    onChange={(e) => setBannerContent((p) => ({ ...p, title1: e.target.value }))}
+                  />
+                </div>
+                {/* Title 2 */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Heading Line 2</label>
+                  <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                    value={bannerContent.title2}
+                    onChange={(e) => setBannerContent((p) => ({ ...p, title2: e.target.value }))}
+                  />
+                </div>
+                {/* Description */}
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Description</label>
+                  <textarea rows={3} className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold resize-none"
+                    value={bannerContent.description}
+                    onChange={(e) => setBannerContent((p) => ({ ...p, description: e.target.value }))}
+                  />
+                </div>
+                {/* Stat 1 */}
+                <div className="flex gap-3">
+                  <div className="w-24 shrink-0">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 1 Value</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat1Val}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat1Val: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 1 Label</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat1Label}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat1Label: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                {/* Stat 2 */}
+                <div className="flex gap-3">
+                  <div className="w-24 shrink-0">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 2 Value</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat2Val}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat2Val: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 2 Label</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat2Label}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat2Label: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                {/* Stat 3 */}
+                <div className="flex gap-3">
+                  <div className="w-24 shrink-0">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 3 Value</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat3Val}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat3Val: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Stat 3 Label</label>
+                    <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                      value={bannerContent.stat3Label}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, stat3Label: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                {/* WhatsApp */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">WhatsApp Number (no + or spaces)</label>
+                  <input className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold font-mono"
+                    value={bannerContent.whatsapp}
+                    onChange={(e) => setBannerContent((p) => ({ ...p, whatsapp: e.target.value }))}
+                    placeholder="916300859856"
+                  />
+                </div>
+                {/* Banner Image */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1.5">Banner Image</label>
+                  <div className="flex gap-2">
+                    <input className="flex-1 px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold font-mono"
+                      value={bannerContent.imageUrl}
+                      onChange={(e) => setBannerContent((p) => ({ ...p, imageUrl: e.target.value }))}
+                      placeholder="/images/... or https://..."
+                    />
+                    <label className="px-3 py-2.5 border-2 border-dashed border-brand-gold/40 rounded-lg text-xs font-bold text-brand-brown hover:border-brand-gold cursor-pointer flex items-center gap-1 whitespace-nowrap">
+                      <Upload className="h-3.5 w-3.5" /> Upload
+                      <input type="file" accept="image/*" className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setIsSavingBanner(true);
+                          try {
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            const up = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                            const upData = await up.json();
+                            if (up.ok) setBannerContent((p) => ({ ...p, imageUrl: upData.imageUrl }));
+                            else addToast(upData.error || "Upload failed", "error");
+                          } catch { addToast("Upload error", "error"); }
+                          finally { setIsSavingBanner(false); e.target.value = ""; }
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {bannerContent.imageUrl && (
+                    <img src={bannerContent.imageUrl} alt="preview" className="mt-2 h-20 w-full object-cover rounded-lg border border-brand-gold/20" />
+                  )}
+                </div>
+
+                {/* Catalog / Brochure PDF Download */}
+                <div className="pt-4 border-t border-brand-gold/15">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-brand-brown/70 mb-1">
+                    Downloadable PDF Catalog / Brochure
+                  </label>
+                  <p className="text-[11px] text-brand-brown/60 mb-3">
+                    Upload a PDF product catalog or price list. A &quot;Download PDF&quot; button will automatically appear next to the WhatsApp button on the homepage banner.
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-brand-brown/50 mb-1">Button Label</label>
+                      <input
+                        className="w-full px-3 py-2 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                        value={bannerContent.pdfButtonText || ""}
+                        onChange={(e) => setBannerContent((p) => ({ ...p, pdfButtonText: e.target.value }))}
+                        placeholder="Download Catalog (PDF)"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-brand-brown/50 mb-1">PDF File URL</label>
+                      <div className="flex gap-2">
+                        <input
+                          className="flex-1 px-3 py-2 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold font-mono"
+                          value={bannerContent.pdfUrl || ""}
+                          onChange={(e) => setBannerContent((p) => ({ ...p, pdfUrl: e.target.value }))}
+                          placeholder="https://... or upload PDF"
+                        />
+                        <label className="px-3 py-2 border-2 border-dashed border-brand-gold/40 rounded-lg text-xs font-bold text-brand-brown hover:border-brand-gold cursor-pointer flex items-center gap-1 whitespace-nowrap">
+                          {isSavingBanner ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Upload PDF
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setIsSavingBanner(true);
+                              try {
+                                const fd = new FormData();
+                                fd.append("file", file);
+                                const up = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                                const upData = await up.json();
+                                const fileUrl = upData.fileUrl || upData.url || upData.imageUrl;
+                                if (up.ok && fileUrl) {
+                                  setBannerContent((p) => ({
+                                    ...p,
+                                    pdfUrl: fileUrl,
+                                    pdfButtonText: p.pdfButtonText || "Download Catalog (PDF)",
+                                  }));
+                                  addToast("PDF uploaded successfully!", "success");
+                                } else {
+                                  addToast(upData.error || "PDF upload failed", "error");
+                                }
+                              } catch {
+                                addToast("PDF upload error", "error");
+                              } finally {
+                                setIsSavingBanner(false);
+                                e.target.value = "";
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {bannerContent.pdfUrl && (
+                    <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs">
+                      <div className="flex items-center gap-2 text-emerald-900 truncate mr-2">
+                        <FileText className="h-4 w-4 text-emerald-700 shrink-0" />
+                        <span className="font-semibold truncate">{bannerContent.pdfUrl}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={bannerContent.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-700 hover:text-emerald-900 font-bold underline flex items-center gap-1"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Preview / Download
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setBannerContent((p) => ({ ...p, pdfUrl: "" }))}
+                          className="text-red-500 hover:text-red-700 font-bold ml-2 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ── Hero Images Manager ── */}
+            <div className="bg-brand-cream border border-brand-gold/15 rounded-xl p-6 luxury-shadow space-y-5">
+              <div className="flex items-center justify-between border-b border-brand-gold/10 pb-3">
+                <div>
+                  <h3 className="font-serif text-lg font-bold">Hero Section Background Images</h3>
+                  <p className="text-xs text-brand-brown/60 mt-0.5">Change the 3 rotating background images on the homepage hero slider. Leave empty to keep the default.</p>
+                </div>
+                <button
+                  disabled={isSavingHeroImages}
+                  onClick={handleSaveHeroImages}
+                  className="px-5 py-2 bg-brand-brown hover:bg-brand-gold text-brand-cream text-xs font-bold uppercase tracking-wider rounded-lg transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                >
+                  {isSavingHeroImages ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Save Hero Images
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                {(["slide0", "slide1", "slide2"] as const).map((key, idx) => {
+                  const defaults = ["/images/hero/dates-saffron.png", "/images/hero/spices.png", "/images/hero/honey.png"];
+                  const labels = ["Slide 1 — Dates & Saffron", "Slide 2 — Spices", "Slide 3 — Honey"];
+                  const currentSrc = heroImages[key] || defaults[idx];
+                  const isUploadingThisSlide = isUploadingHeroSlide === idx;
+                  return (
+                    <div key={key} className="space-y-3">
+                      <p className="text-xs font-bold uppercase tracking-wider text-brand-brown/70">{labels[idx]}</p>
+                      <div className="relative w-full aspect-video bg-white border-2 border-dashed border-brand-gold/30 rounded-lg overflow-hidden">
+                        <img src={currentSrc} alt={labels[idx]} className="w-full h-full object-cover" />
+                        {isUploadingThisSlide && (
+                          <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
+                            <Loader2 className="h-6 w-6 animate-spin text-brand-gold" />
+                          </div>
+                        )}
+                        {heroImages[key] && (
+                          <button
+                            onClick={() => setHeroImages((prev) => ({ ...prev, [key]: "" }))}
+                            className="absolute top-1.5 right-1.5 bg-red-600 text-white p-1 rounded-full hover:bg-red-700 transition-colors cursor-pointer"
+                            title="Reset to default"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                      <label className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-brand-gold/40 text-xs font-bold uppercase tracking-wider text-brand-brown hover:border-brand-gold hover:bg-brand-gold/5 rounded-lg cursor-pointer transition-all relative">
+                        <Upload className="h-3.5 w-3.5" /> Upload New Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={isUploadingThisSlide}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleHeroSlideUpload(idx, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── existing grid (currency + promo banner) ── */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Currency configuration card */}
+
               <div className="bg-brand-cream border border-brand-gold/15 p-6 rounded-lg luxury-shadow space-y-6">
                 <h3 className="font-serif text-lg font-bold pb-2 border-b border-brand-gold/10">
                   Manual Currency Rates
@@ -1467,7 +2165,7 @@ export default function AdminClient() {
                         onChange={(e) => setFestivalPopup({ ...festivalPopup, linkUrl: e.target.value })}
                         className="w-full px-4 py-2.5 bg-brand-cream border border-brand-gold/25 rounded-md text-sm focus:outline-none focus:border-brand-gold"
                       />
-                      <p className="text-[10px] text-brand-brown/60 mt-1">If provided, clicking the poster or the "Shop Now" button will take the user here.</p>
+                      <p className="text-[10px] text-brand-brown/60 mt-1">If provided, clicking the poster or the &quot;Shop Now&quot; button will take the user here.</p>
                     </div>
 
                     <button
@@ -1486,7 +2184,121 @@ export default function AdminClient() {
 
       </main>
 
+      {/* Add Category Modal */}
+      {showAddCategoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-brown/40 backdrop-blur-sm">
+          <div className="absolute inset-0" onClick={() => setShowAddCategoryModal(false)} />
+          <div className="relative bg-brand-cream border border-brand-gold/20 rounded-xl max-w-md w-full p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-200">
+            <button
+              onClick={() => setShowAddCategoryModal(false)}
+              className="absolute top-4 right-4 p-1.5 bg-brand-cream border border-brand-gold/10 hover:bg-brand-gold rounded-full text-brand-brown transition-colors cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <h3 className="font-serif text-xl font-bold mb-5">Add New Category</h3>
+            <form onSubmit={handleAddCategory} className="space-y-4">
+              {/* Category Image Upload */}
+              <div>
+                <label className="block text-xs font-bold text-brand-brown/70 uppercase tracking-wider mb-1.5">Category Image (Optional)</label>
+                <div className="relative w-full aspect-video bg-white border-2 border-dashed border-brand-gold/30 rounded-lg overflow-hidden mb-2">
+                  {addCategoryForm.imageUrl ? (
+                    <>
+                      <img src={addCategoryForm.imageUrl} alt="preview" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setAddCategoryForm((p) => ({ ...p, imageUrl: "" }))}
+                        className="absolute top-1.5 right-1.5 bg-red-600 text-white p-1 rounded-full hover:bg-red-700 transition-colors cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </>
+                  ) : uploadingCategoryId === "__new__" ? (
+                    <div className="w-full h-full flex items-center justify-center text-brand-gold">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-brand-brown/30 gap-1.5 pointer-events-none">
+                      <Upload className="h-6 w-6" />
+                      <span className="text-xs font-bold uppercase">No image yet</span>
+                    </div>
+                  )}
+                </div>
+                <label className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-brand-gold/40 text-xs font-bold uppercase tracking-wider text-brand-brown hover:border-brand-gold hover:bg-brand-gold/5 rounded-lg cursor-pointer transition-all relative">
+                  <Upload className="h-3.5 w-3.5" /> Upload Category Image
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingCategoryId === "__new__"}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingCategoryId("__new__");
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                        const data = await res.json();
+                        if (res.ok) setAddCategoryForm((p) => ({ ...p, imageUrl: data.imageUrl }));
+                        else addToast(data.error || "Upload failed", "error");
+                      } catch { addToast("Upload error", "error"); }
+                      finally { setUploadingCategoryId(null); e.target.value = ""; }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-brown/70 uppercase tracking-wider mb-1.5">Category Name *</label>
+                <input
+                  required
+                  type="text"
+                  value={addCategoryForm.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const slug = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+                    setAddCategoryForm((p) => ({ ...p, name, slug }));
+                  }}
+                  placeholder="e.g. Nuts & Seeds"
+                  className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-brand-brown/70 uppercase tracking-wider mb-1.5">Slug (auto-generated)</label>
+                <input
+                  required
+                  type="text"
+                  value={addCategoryForm.slug}
+                  onChange={(e) => setAddCategoryForm((p) => ({ ...p, slug: e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") }))}
+                  placeholder="e.g. nuts-seeds"
+                  className="w-full px-3 py-2.5 border border-brand-gold/25 rounded-lg text-sm bg-white focus:outline-none focus:border-brand-gold font-mono"
+                />
+                <p className="text-[10px] text-brand-brown/50 mt-1">URL-friendly identifier. Must be unique.</p>
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddCategoryModal(false)}
+                  className="flex-1 py-2.5 border border-brand-gold/30 text-brand-brown text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-brand-gold/10 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAddingCategory || uploadingCategoryId === "__new__"}
+                  className="flex-1 py-2.5 bg-brand-green hover:bg-[#153017] text-brand-cream text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isAddingCategory ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                  {isAddingCategory ? "Creating..." : "Create Category"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Product Add/Edit Dialog Modal */}
+
       {showProductModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-brown/40 backdrop-blur-sm overflow-y-auto">
           <div className="absolute inset-0" onClick={() => setShowProductModal(false)}></div>
@@ -1585,12 +2397,19 @@ export default function AdminClient() {
                     type="number"
                     required
                     value={prodForm.priceINR}
-                    onChange={(e) => setProdForm({ ...prodForm, priceINR: e.target.value })}
+                    onChange={(e) => {
+                      const inr = e.target.value;
+                      const kwd = inr && kwdRate ? (parseFloat(inr) / kwdRate).toFixed(3) : "";
+                      setProdForm({ ...prodForm, priceINR: inr, priceKWD: kwd });
+                    }}
                     className="w-full px-3 py-2 bg-brand-cream border border-brand-gold/20 rounded-md text-sm focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-brand-brown/70 mb-1">Price in KWD (KD) *</label>
+                  <label className="block text-xs font-bold text-brand-brown/70 mb-1">
+                    Price in KWD (KD) *
+                    <span className="ml-2 text-[10px] font-normal text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">⚡ auto from INR</span>
+                  </label>
                   <input
                     type="number"
                     step="0.001"
@@ -1734,13 +2553,21 @@ export default function AdminClient() {
                             type="number"
                             required
                             value={v.priceINR}
-                            onChange={(e) => updateVariantRow(idx, "priceINR", parseFloat(e.target.value) || 0)}
+                            onChange={(e) => {
+                              const inr = parseFloat(e.target.value) || 0;
+                              const kwd = kwdRate ? parseFloat((inr / kwdRate).toFixed(3)) : 0;
+                              setProdForm((prev) => {
+                                const newVariants = [...prev.variants];
+                                newVariants[idx] = { ...newVariants[idx], priceINR: inr, priceKWD: kwd };
+                                return { ...prev, variants: newVariants };
+                              });
+                            }}
                             className="w-full px-2 py-1 bg-brand-cream border border-brand-gold/20 rounded text-xs focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[9px] font-black text-brand-brown/50 uppercase mb-0.5">Price KWD (KD)</label>
+                          <label className="block text-[9px] font-black text-brand-brown/50 uppercase mb-0.5">Price KWD (KD) ⚡</label>
                           <input
                             type="number"
                             step="0.001"
@@ -1966,7 +2793,7 @@ export default function AdminClient() {
               <div className="space-y-1 text-xs">
                 <p><strong>Customer Name:</strong> {selectedOrder.customerName}</p>
                 <p><strong>Phone:</strong> {selectedOrder.phone}</p>
-                <p><strong>Email:</strong> {selectedOrder.email}</p>
+                <p><strong>Email:</strong> {selectedOrder.email || "N/A"}</p>
                 <p><strong>Address:</strong> {selectedOrder.address}</p>
                 <p><strong>Country:</strong> {selectedOrder.country}</p>
                 {selectedOrder.razorpayOrderId && <p><strong>Razorpay Order ID:</strong> {selectedOrder.razorpayOrderId}</p>}
@@ -2000,19 +2827,27 @@ export default function AdminClient() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-brand-gold/10 flex justify-end gap-3 no-print">
+            <div className="pt-6 border-t border-brand-gold/10 flex items-center justify-between gap-3 no-print">
               <button
-                onClick={() => window.print()}
-                className="px-4 py-2 border border-brand-brown text-brand-brown hover:bg-brand-brown/5 text-xs font-bold uppercase rounded cursor-pointer transition-colors shadow-sm"
+                onClick={() => handleDeleteOrder(selectedOrder.id)}
+                className="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold uppercase rounded cursor-pointer transition-colors flex items-center gap-1.5"
               >
-                Print PDF
+                <Trash2 className="h-3.5 w-3.5" /> Delete Order
               </button>
-              <button
-                onClick={() => setSelectedOrder(null)}
-                className="px-6 py-2 bg-brand-brown hover:bg-brand-gold text-brand-cream text-xs font-bold uppercase rounded cursor-pointer transition-colors shadow"
-              >
-                Close Receipt
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-4 py-2 border border-brand-brown text-brand-brown hover:bg-brand-brown/5 text-xs font-bold uppercase rounded cursor-pointer transition-colors shadow-sm"
+                >
+                  Print PDF
+                </button>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  className="px-6 py-2 bg-brand-brown hover:bg-brand-gold text-brand-cream text-xs font-bold uppercase rounded cursor-pointer transition-colors shadow"
+                >
+                  Close Receipt
+                </button>
+              </div>
             </div>
 
           </div>

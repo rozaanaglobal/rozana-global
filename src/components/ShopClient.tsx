@@ -20,8 +20,17 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "perfumes-saffron": "/images/categories/perfumes-saffron.png",
 };
 
+const getCategoryImage = (cat: { slug: string; imageUrl?: string | null }) => {
+  const localDefault = CATEGORY_IMAGES[cat.slug] || CATEGORY_IMAGES["honey"];
+  if (!cat.imageUrl) return localDefault;
+  if (cat.imageUrl.startsWith("/images/categories/") && cat.imageUrl.endsWith(".jpg")) {
+    return localDefault;
+  }
+  return cat.imageUrl;
+};
+
 interface ShopClientProps {
-  categories: Array<{ id: string; name: string; slug: string }>;
+  categories: Array<{ id: string; name: string; slug: string; imageUrl?: string | null }>;
   products: Product[];
 }
 
@@ -39,7 +48,9 @@ function ShopContent({ categories, products }: ShopClientProps) {
   // Sync state if URL search params change
   useEffect(() => {
     const urlCategory = searchParams.get("category") || "all";
-    setSelectedCategory(urlCategory);
+    queueMicrotask(() => {
+      setSelectedCategory(urlCategory);
+    });
   }, [searchParams]);
 
   // Handle category chip click
@@ -81,7 +92,34 @@ function ShopContent({ categories, products }: ShopClientProps) {
       result.sort((a, b) => a.priceINR - b.priceINR);
     } else if (sortBy === "price-desc") {
       result.sort((a, b) => b.priceINR - a.priceINR);
-    } // "featured" keeps database order or seed order
+    } else {
+      // "featured" — group by category in sidebar order, original DB order within each group
+      const CATEGORY_ORDER: Record<string, number> = {
+        "honey": 0,
+        "honey-saffron": 0,
+        "honey-and-saffron": 0,
+        "dry-fruits": 1,
+        "dryfuits": 1,
+        "dates": 2,
+        "spices": 3,
+        "spices-masala": 3,
+        "chocolates": 4,
+        "chocolates-candy": 4,
+        "chocolates-and-candy": 4,
+        "imported-foods": 5,
+        "imported": 5,
+        "perfume": 6,
+      };
+      const getCatOrder = (p: Product) => {
+        const slug = (p.category?.slug || p.categoryId || "").toLowerCase();
+        // Check for partial match
+        for (const key of Object.keys(CATEGORY_ORDER)) {
+          if (slug.includes(key)) return CATEGORY_ORDER[key];
+        }
+        return 99;
+      };
+      result.sort((a, b) => getCatOrder(a) - getCatOrder(b));
+    }
 
     return result;
   }, [products, selectedCategory, searchQuery, sortBy]);
@@ -161,22 +199,11 @@ function ShopContent({ categories, products }: ShopClientProps) {
                 <SlidersHorizontal className="h-4 w-4 text-brand-gold" />
               </h3>
 
-              {/* All Collections pill */}
-              <button
-                onClick={() => handleCategorySelect("all")}
-                className={`w-full mb-3 px-4 py-2.5 rounded-full text-xs font-black uppercase tracking-wider text-left transition-all border cursor-pointer ${
-                  selectedCategory === "all"
-                    ? "bg-brand-brown text-brand-cream border-brand-brown shadow-sm"
-                    : "bg-brand-cream text-brand-brown border-brand-brown/10 hover:bg-brand-beige"
-                }`}
-              >
-                All Collections
-              </button>
 
               {/* Category image cards */}
               <div className="flex overflow-x-auto lg:flex-col gap-3 pb-4 lg:pb-0 scrollbar-hide -mx-5 px-5 lg:mx-0 lg:px-0">
                 {categories.map((cat) => {
-                  const img = CATEGORY_IMAGES[cat.slug];
+                  const img = getCategoryImage(cat);
                   const isActive = selectedCategory === cat.slug;
                   return (
                     <button
@@ -190,14 +217,22 @@ function ShopContent({ categories, products }: ShopClientProps) {
                     >
                       {img && (
                         <div className="relative w-full h-16 lg:h-20 overflow-hidden">
-                          <Image
+                          <img
                             src={img}
                             alt={cat.name}
-                            fill
-                            sizes="(max-width: 1024px) 120px, 220px"
-                            className={`object-cover transition-transform duration-300 group-hover:scale-105 ${
+                            className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                               isActive ? "brightness-75" : "brightness-90 group-hover:brightness-100"
                             }`}
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (!target.dataset.fallback) {
+                                target.dataset.fallback = "true";
+                                const fallback = CATEGORY_IMAGES[cat.slug];
+                                if (fallback) {
+                                  target.src = fallback;
+                                }
+                              }
+                            }}
                           />
                           {isActive && (
                             <div className="absolute inset-0 bg-brand-brown/30" />
@@ -226,7 +261,7 @@ function ShopContent({ categories, products }: ShopClientProps) {
               <div className="bg-brand-cream border border-brand-brown/10 rounded-2xl p-16 text-center shadow-sm">
                 <h3 className="font-display text-2xl font-bold uppercase mb-2">No Products Found</h3>
                 <p className="text-sm text-brand-brown/65 mb-6 font-medium">
-                  We couldn't find any products matching your search or filters. Try adjusting your query.
+                  We couldn&apos;t find any products matching your search or filters. Try adjusting your query.
                 </p>
                 <button
                   onClick={clearFilters}

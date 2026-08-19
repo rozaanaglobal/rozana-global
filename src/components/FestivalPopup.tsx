@@ -9,9 +9,8 @@ export default function FestivalPopup() {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    // Check if dismissed in this session
-    const isDismissed = sessionStorage.getItem("rozana_festival_dismissed");
-    if (isDismissed === "true") return;
+    // Don't show popup on admin pages
+    if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) return;
 
     // Fetch popup settings
     const fetchPopupSettings = async () => {
@@ -22,8 +21,8 @@ export default function FestivalPopup() {
           const parsed = JSON.parse(data.setting.value);
           if (parsed.isActive && parsed.imageUrl) {
             setPopup(parsed);
-            // Small delay for better UX before showing popup
-            setTimeout(() => setIsOpen(true), 1500);
+            // Show popup shortly after page load/refresh
+            setTimeout(() => setIsOpen(true), 600);
           }
         }
       } catch (err) {
@@ -36,7 +35,6 @@ export default function FestivalPopup() {
 
   const handleDismiss = () => {
     setIsOpen(false);
-    sessionStorage.setItem("rozana_festival_dismissed", "true");
   };
 
   if (!isOpen || !popup) return null;

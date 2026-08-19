@@ -22,6 +22,28 @@ export async function POST(request: Request) {
     const base64 = buffer.toString("base64");
     const dataUri = `data:${file.type};base64,${base64}`;
 
+    const isPdf = file.type === "application/pdf" || file.name?.toLowerCase().endsWith(".pdf");
+
+    if (isPdf) {
+      const sanitizedBaseName = (file.name || "catalog")
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+      const result = await cloudinary.uploader.upload(dataUri, {
+        folder: "rozana-global/documents",
+        resource_type: "auto",
+        public_id: `${sanitizedBaseName}_${Date.now()}`,
+      });
+
+      return NextResponse.json({
+        success: true,
+        fileUrl: result.secure_url,
+        url: result.secure_url,
+        imageUrl: result.secure_url,
+        fileName: file.name,
+      });
+    }
+
     const result = await cloudinary.uploader.upload(dataUri, {
       folder: "rozana-global/products",
       resource_type: "image",
@@ -30,10 +52,15 @@ export async function POST(request: Request) {
       ],
     });
 
-    return NextResponse.json({ success: true, imageUrl: result.secure_url });
+    return NextResponse.json({
+      success: true,
+      imageUrl: result.secure_url,
+      fileUrl: result.secure_url,
+      url: result.secure_url,
+    });
   } catch (error) {
     console.error("Cloudinary upload error:", error);
-    return NextResponse.json({ error: "Failed to upload image" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to upload file" }, { status: 500 });
   }
 }
 
