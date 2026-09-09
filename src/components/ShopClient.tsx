@@ -135,7 +135,7 @@ function ShopContent({ categories, products }: ShopClientProps) {
       <div className="grain absolute inset-0 pointer-events-none"></div>
       <Navbar />
 
-      <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 pt-[110px] md:pt-32">
+      <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 md:pt-32">
         {/* Header Title */}
         <div className="text-center md:text-left mb-10">
           <span className="text-xs font-black uppercase text-brand-gold tracking-[0.25em]">Our Catalog</span>

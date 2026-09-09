@@ -89,7 +89,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                     className="w-full appearance-none border border-gray-200 rounded text-sm px-3 py-2 bg-white focus:outline-none focus:border-[#5c4326] text-gray-700 cursor-pointer shadow-sm text-left font-medium"
                   >
                     {sortedVariants.map((v, i) => (
-                      <option key={i} value={i}>{v.packWeight}{v.weightUnit}</option>
+                      <option key={i} value={i}>{v.packWeight} {v.weightUnit}</option>
                     ))}
                   </select>
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
@@ -98,7 +98,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 </div>
               ) : (
                 <div className="w-full border border-gray-100 rounded text-sm px-3 py-2 text-gray-600 bg-gray-50 text-left font-medium">
-                  {product.packWeight}{product.weightUnit}
+                  {product.packWeight} {product.weightUnit}
                 </div>
               )}
             </div>

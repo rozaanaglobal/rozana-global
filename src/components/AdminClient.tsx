@@ -2372,10 +2372,13 @@ export default function AdminClient() {
                   >
                     <option value="KG">KG</option>
                     <option value="Grams">Grams</option>
+                    <option value="Pc">Pc</option>
+                    <option value="Pcs">Pcs</option>
+                    <option value="Pack">Pack</option>
+                    <option value="Box">Box</option>
+                    <option value="ml">ml</option>
                     <option value="Grams/P">Grams/P</option>
                     <option value="KG/P">KG/P</option>
-                    <option value="ml">ml</option>
-                    <option value="Box">Box</option>
                   </select>
                 </div>
                 <div>
@@ -2540,10 +2543,15 @@ export default function AdminClient() {
                             onChange={(e) => updateVariantRow(idx, "weightUnit", e.target.value)}
                             className="w-full px-2 py-1 bg-brand-cream border border-brand-gold/20 rounded text-xs focus:outline-none cursor-pointer font-bold"
                           >
-                            <option value="Grams">Grams</option>
                             <option value="KG">KG</option>
-                            <option value="ml">ml</option>
+                            <option value="Grams">Grams</option>
+                            <option value="Pc">Pc</option>
+                            <option value="Pcs">Pcs</option>
+                            <option value="Pack">Pack</option>
                             <option value="Box">Box</option>
+                            <option value="ml">ml</option>
+                            <option value="Grams/P">Grams/P</option>
+                            <option value="KG/P">KG/P</option>
                           </select>
                         </div>
 

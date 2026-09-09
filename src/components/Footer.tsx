@@ -19,7 +19,7 @@ export default function Footer() {
   const supportLinks = [
     { label: "About Us", href: "/about" },
     { label: "Shopping Cart", href: "/cart" },
-    { label: "Track Order", href: "/checkout/success" },
+    { label: "Track Order", href: "/#track-order" },
     { label: "WhatsApp Orders", href: "https://wa.me/916300859856", external: true },
     { label: "Admin Login", href: "/admin" },
   ];

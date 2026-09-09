@@ -398,7 +398,7 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
         {/* ═══════════════════════════════════════════════
             ANNOUNCEMENT BANNER
         ═══════════════════════════════════════════════ */}
-        <div className="pt-[90px] md:pt-[110px]">
+        <div className="md:pt-[110px]">
           <div className="text-brand-cream text-center text-[11px] font-semibold tracking-[0.2em] uppercase py-2.5 px-4 overflow-hidden" style={{ backgroundColor: '#7A1C26' }}>
             <div className="flex animate-marquee whitespace-nowrap group-hover:[animation-play-state:paused]">
             <span className="mx-4 font-black tracking-widest uppercase">
@@ -873,6 +873,69 @@ export default function HomePageClient({ categories, featuredProducts, globalPro
                     aria-label={`Testimonial from ${t.name}`}
                   />
                 ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════
+              TRACK YOUR ORDER SECTION
+          ═══════════════════════════════════════════════ */}
+          <section id="track-order" className="py-16 bg-brand-beige/30 border-t border-brand-brown/10 scroll-mt-20 md:scroll-mt-24">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+              <span className="text-xs font-bold uppercase tracking-[0.35em]" style={{ color: '#7A1C26' }}>Shipping</span>
+              <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-brand-brown mb-3">Track Your Order</h2>
+              <p className="text-brand-brown/60 text-sm max-w-lg mx-auto mb-10">
+                Use the links below to track your shipment with our logistics partners. Enter your tracking number on their portal to get real-time updates.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-stretch">
+                {/* TGSRTC Logistics */}
+                <a
+                  href="https://tgsrtclogistics.co.in/tsrtc/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex-1 max-w-xs mx-auto sm:mx-0 flex flex-col items-center gap-4 bg-brand-cream border border-brand-brown/10 rounded-2xl px-6 py-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+                >
+                  <div className="flex items-center justify-center size-14 rounded-full border-2 border-brand-brown/10 bg-brand-beige/60 group-hover:border-brand-gold transition-colors duration-300" style={{ borderColor: '#7A1C2620' }}>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6 text-brand-brown">
+                      <rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+                    </svg>
+                  </div>
+                  <div className="text-center">
+                    <p className="font-display font-bold text-sm uppercase tracking-widest text-brand-brown group-hover:text-brand-gold transition-colors">TGSRTC Logistics</p>
+                    <p className="text-[11px] text-brand-brown/50 mt-1">Telangana State Road Transport</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-cream px-4 py-1.5 rounded-full transition-all group-hover:brightness-110" style={{ backgroundColor: '#7A1C26' }}>
+                    Track Now
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3">
+                      <path d="M7 17 17 7M7 7h10v10"/>
+                    </svg>
+                  </span>
+                </a>
+
+                {/* APSRTC Logistics */}
+                <a
+                  href="https://logistics.apsrtconline.in/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex-1 max-w-xs mx-auto sm:mx-0 flex flex-col items-center gap-4 bg-brand-cream border border-brand-brown/10 rounded-2xl px-6 py-7 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+                >
+                  <div className="flex items-center justify-center size-14 rounded-full border-2 border-brand-brown/10 bg-brand-beige/60 group-hover:border-brand-gold transition-colors duration-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6 text-brand-brown">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                    </svg>
+                  </div>
+                  <div className="text-center">
+                    <p className="font-display font-bold text-sm uppercase tracking-widest text-brand-brown group-hover:text-brand-gold transition-colors">APSRTC Logistics</p>
+                    <p className="text-[11px] text-brand-brown/50 mt-1">Andhra Pradesh State Road Transport</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-cream px-4 py-1.5 rounded-full transition-all group-hover:brightness-110" style={{ backgroundColor: '#7A1C26' }}>
+                    Track Now
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-3">
+                      <path d="M7 17 17 7M7 7h10v10"/>
+                    </svg>
+                  </span>
+                </a>
               </div>
             </div>
           </section>
