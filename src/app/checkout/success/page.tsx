@@ -67,14 +67,16 @@ function SuccessContent() {
 
   const getWhatsAppLink = () => {
     if (!order) return "";
+    const totalPacks = order.items.reduce((acc, it) => acc + it.quantity, 0);
     let text = `Hi Rozana Global! I just placed an order:\n\n`;
     text += `*Order ID:* #${order.id.toUpperCase()}\n`;
     text += `*Customer:* ${order.customerName}\n`;
     text += `*Phone:* ${order.phone}\n`;
     text += `*Address:* ${order.address}\n\n`;
-    text += `*Items Ordered:*\n`;
-    order.items.forEach((item) => {
-      text += `- ${item.quantity} x ${item.name} (${item.packWeight} ${item.weightUnit}) - ₹${(item.priceINR * item.quantity).toLocaleString("en-IN")}\n`;
+    text += `*Total Categories / Items Ordered:* ${order.items.length} (${totalPacks} Packs Total)\n\n`;
+    text += `*Ordered Items (${order.items.length} Categories):*\n`;
+    order.items.forEach((item, idx) => {
+      text += `${idx + 1}. ${item.quantity} x ${item.name} (${item.packWeight} ${item.weightUnit}) - ₹${(item.priceINR * item.quantity).toLocaleString("en-IN")}\n`;
     });
     text += `\n*Total Due:* ₹${order.totalINR.toLocaleString("en-IN")}\n\n`;
     text += `Please verify this order and share payment details. Thank you!`;
@@ -136,10 +138,17 @@ function SuccessContent() {
               </div>
 
               <div className="border-t-2 border-brand-brown/10 pt-3 space-y-2">
-                <p className="font-heading font-black text-xs text-brand-brown/60 uppercase tracking-wider">Items</p>
+                <div className="flex justify-between items-center">
+                  <p className="font-heading font-black text-xs text-brand-brown/60 uppercase tracking-wider">
+                    Ordered Items ({order.items.length} Categories / Items)
+                  </p>
+                  <span className="text-[10px] font-bold text-brand-brown/70 bg-brand-gold/20 border border-brand-gold/30 px-2 py-0.5 rounded">
+                    {order.items.length} Categories ({order.items.reduce((acc, it) => acc + it.quantity, 0)} Packs)
+                  </span>
+                </div>
                 {order.items.map((item, idx) => (
                   <div key={idx} className="flex justify-between text-xs font-bold">
-                    <span>{item.quantity} x {item.name} ({item.packWeight} {item.weightUnit})</span>
+                    <span><strong className="text-brand-brown/60 mr-1">{idx + 1}.</strong> {item.quantity} x {item.name} ({item.packWeight} {item.weightUnit})</span>
                     <span>₹{(item.priceINR * item.quantity).toLocaleString("en-IN")}</span>
                   </div>
                 ))}

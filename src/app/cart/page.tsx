@@ -95,12 +95,15 @@ export default function CartPage() {
 
   // Create WhatsApp cart listing text
   const getWhatsAppCartText = () => {
-    let text = "Hi Rozana Global! I want to order:\n\n";
-    cart.forEach((item) => {
+    const totalPacks = cart.reduce((acc, it) => acc + it.quantity, 0);
+    let text = `Hi Rozana Global! I want to order (${cart.length} Categories / Items, ${totalPacks} Packs Total):\n\n`;
+    text += `*Total Categories / Items:* ${cart.length} (${totalPacks} Packs Total)\n\n`;
+    text += `*Items Ordered (${cart.length} Categories):*\n`;
+    cart.forEach((item, idx) => {
       const prices = getCartItemPrice(item);
       const w = item.selectedWeight !== undefined ? item.selectedWeight : item.product.packWeight;
       const u = item.selectedUnit || item.product.weightUnit;
-      text += `• ${item.quantity} x ${item.product.name} (${w} ${u}) - ${formatINR(prices.priceINR * item.quantity)}\n`;
+      text += `${idx + 1}. ${item.quantity} x ${item.product.name} (${w} ${u}) - ${formatINR(prices.priceINR * item.quantity)}\n`;
     });
     text += `\nSubtotal: ${formatINR(subtotalINR)}`;
     text += `\nDelivery & Packing: ${formatINR(deliveryChargeINR)}`;

@@ -106,6 +106,7 @@ export default function CheckoutPage() {
       // 2. Handle payment method flow
       if (paymentMethod === "WHATSAPP") {
         // Express WhatsApp checkout - redirect directly to WhatsApp with full invoice details
+        const totalPacks = cart.reduce((acc, it) => acc + it.quantity, 0);
         let text = `Hi Rozana Global! I just placed an order:\n\n`;
         text += `*Order ID:* #${orderId.slice(-6).toUpperCase()}\n`;
         text += `*Customer:* ${name}\n`;
@@ -113,13 +114,14 @@ export default function CheckoutPage() {
         if (email) text += `*Email:* ${email}\n`;
         text += `*Address:* ${address}\n`;
         text += `*Country:* ${country}\n\n`;
-        text += `*Items Ordered:*\n`;
-        cart.forEach((item) => {
+        text += `*Total Categories / Items Ordered:* ${cart.length} (${totalPacks} Packs Total)\n\n`;
+        text += `*Ordered Items (${cart.length} Categories):*\n`;
+        cart.forEach((item, idx) => {
           const prices = getCartItemPrice(item);
           const w = item.selectedWeight !== undefined ? item.selectedWeight : (item.product?.packWeight ?? "");
           const u = item.selectedUnit || (item.product?.weightUnit ?? "");
           const price = prices.priceINR * item.quantity;
-          text += `• ${item.quantity} x ${item.product?.name || "Product"} (${w} ${u}) - ₹${price.toLocaleString("en-IN")}\n`;
+          text += `${idx + 1}. ${item.quantity} x ${item.product?.name || "Product"} (${w} ${u}) - ₹${price.toLocaleString("en-IN")}\n`;
         });
         text += `\nSubtotal: ₹${subtotalINR.toLocaleString("en-IN")}`;
         text += `\nDelivery & Packing: ₹${deliveryChargeINR.toLocaleString("en-IN")}`;

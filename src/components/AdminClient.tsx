@@ -1106,7 +1106,12 @@ export default function AdminClient() {
                       <tr key={order.id} className="hover:bg-brand-beige/10">
                         <td className="p-4 font-mono font-bold text-xs uppercase">#{order.id.slice(-6)}</td>
                         <td className="p-4 font-semibold">{order.customerName}</td>
-                        <td className="p-4 font-bold text-[#1E4620]">₹{order.totalINR.toLocaleString("en-IN")}</td>
+                        <td className="p-4">
+                          <span className="font-bold text-[#1E4620]">₹{order.totalINR.toLocaleString("en-IN")}</span>
+                          <span className="text-[10px] text-brand-brown/50 block font-normal">
+                            {order.items?.length || 0} Categories ({order.items?.reduce((acc, it) => acc + it.quantity, 0) || 0} Packs)
+                          </span>
+                        </td>
                         <td className="p-4">
                           <span className={`px-2.5 py-0.5 rounded text-[10px] font-bold ${
                             order.orderStatus === "DELIVERED"
@@ -1218,7 +1223,12 @@ export default function AdminClient() {
                         <td className="p-4 font-semibold">{order.customerName}</td>
                         <td className="p-4">{order.phone}</td>
                         <td className="p-4 text-xs">{order.country}</td>
-                        <td className="p-4 font-bold">₹{order.totalINR.toLocaleString("en-IN")}</td>
+                        <td className="p-4">
+                          <div className="font-bold text-stone-900">₹{order.totalINR.toLocaleString("en-IN")}</div>
+                          <span className="text-[10px] text-brand-brown/50 block font-normal">
+                            {order.items?.length || 0} Categories ({order.items?.reduce((acc, it) => acc + it.quantity, 0) || 0} Packs)
+                          </span>
+                        </td>
                         <td className="p-4">
                           <select
                             value={order.orderStatus}
@@ -2829,16 +2839,27 @@ export default function AdminClient() {
               </div>
 
               <div className="border-t border-brand-gold/10 pt-3 space-y-2">
-                <p className="font-bold text-xs text-brand-brown/55 uppercase tracking-wider">Ordered Items</p>
+                <div className="flex justify-between items-center">
+                  <p className="font-bold text-xs text-brand-brown/55 uppercase tracking-wider">
+                    Ordered Items ({selectedOrder.items.length} Categories / Items)
+                  </p>
+                  <span className="text-[11px] font-bold text-brand-brown/75 bg-brand-gold/20 border border-brand-gold/30 px-2.5 py-0.5 rounded-full">
+                    {selectedOrder.items.length} Categories ({selectedOrder.items.reduce((acc, it) => acc + it.quantity, 0)} Total Packs)
+                  </span>
+                </div>
                 {selectedOrder.items.map((item, idx) => (
                   <div key={idx} className="flex justify-between text-xs py-1 border-b border-brand-gold/5 last:border-b-0">
-                    <span>{item.quantity} x {item.name} ({item.packWeight} {item.weightUnit})</span>
+                    <span><strong className="text-brand-brown/70 mr-1.5">{idx + 1}.</strong> {item.quantity} x {item.name} ({item.packWeight} {item.weightUnit})</span>
                     <span className="font-mono font-semibold">₹{(item.priceINR * item.quantity).toLocaleString("en-IN")}</span>
                   </div>
                 ))}
               </div>
 
               <div className="border-t border-brand-gold/15 pt-3 space-y-1.5 font-bold">
+                <div className="flex justify-between text-xs font-normal">
+                  <span className="text-brand-brown/65">Categories / Items Count</span>
+                  <span className="font-bold text-stone-900">{selectedOrder.items.length} Categories ({selectedOrder.items.reduce((acc, it) => acc + it.quantity, 0)} Packs)</span>
+                </div>
                 <div className="flex justify-between text-xs font-normal">
                   <span className="text-brand-brown/65">Subtotal</span>
                   <span>₹{selectedOrder.subtotalINR.toLocaleString("en-IN")}</span>
