@@ -2403,11 +2403,30 @@ export default function AdminClient() {
                     onChange={(e) => {
                       const inr = e.target.value;
                       const kwd = inr && kwdRate ? (parseFloat(inr) / kwdRate).toFixed(3) : "";
-                      setProdForm({ ...prodForm, priceINR: inr, priceKWD: kwd });
+                      // Only auto-sync if there's exactly 1 variant (single-size product)
+                      // Multi-variant products (different sizes) keep their individual prices
+                      if (prodForm.variants.length === 1) {
+                        const updatedVariants = prodForm.variants.map((v) => ({
+                          ...v,
+                          priceINR: parseFloat(inr) || v.priceINR,
+                          priceKWD: inr && kwdRate ? parseFloat((parseFloat(inr) / kwdRate).toFixed(3)) : v.priceKWD,
+                        }));
+                        setProdForm({ ...prodForm, priceINR: inr, priceKWD: kwd, variants: updatedVariants });
+                      } else {
+                        setProdForm({ ...prodForm, priceINR: inr, priceKWD: kwd });
+                      }
                     }}
                     className="w-full px-3 py-2 bg-brand-cream border border-brand-gold/20 rounded-md text-sm focus:outline-none"
                   />
+                  {prodForm.variants.length === 1 && (
+                    <p className="text-[10px] text-green-600 mt-1">⚡ Auto-syncs to variant price</p>
+                  )}
+                  {prodForm.variants.length > 1 && (
+                    <p className="text-[10px] text-amber-600 mt-1">⚠️ Multi-size product — update each variant price individually below</p>
+                  )}
                 </div>
+
+
                 <div>
                   <label className="block text-xs font-bold text-brand-brown/70 mb-1">
                     Price in KWD (KD) *

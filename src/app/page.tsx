@@ -8,7 +8,7 @@ import { fallbackCategories, fallbackProducts } from "@/lib/fallback-data";
 const fallbackFeaturedProducts = fallbackProducts.filter((p) => p.isFeatured);
 
 
-export const revalidate = 3600; // Revalidate every hour
+export const revalidate = 30; // Revalidate every 30 seconds
 
 export default async function Home() {
   let categories: Array<{ id: string; name: string; slug: string; imageUrl: string | null }> = fallbackCategories;

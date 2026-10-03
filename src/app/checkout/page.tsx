@@ -19,6 +19,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useShop, getCartItemPrice } from "@/context/ShopContext";
+import { getDeliveryChargeINR } from "@/lib/delivery";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -43,18 +44,6 @@ export default function CheckoutPage() {
   const cartCount = getCartCount();
   const { inr: subtotalINR, kwd: subtotalKWD } = getCartSubtotal();
 
-  // Tiered delivery charges based on INR subtotal
-  const getDeliveryChargeINR = (subtotal: number): number => {
-    if (subtotal <= 0) return 0;
-    if (subtotal < 4000) return 380;
-    if (subtotal < 5000) return 425;
-    if (subtotal < 5500) return 485;
-    if (subtotal < 7500) return 525;
-    if (subtotal < 9500) return 585;
-    if (subtotal < 12500) return 650;
-    if (subtotal <= 16000) return 800;
-    return 1200;
-  };
   const deliveryChargeINR = getDeliveryChargeINR(subtotalINR);
   const deliveryChargeKWD = Number((deliveryChargeINR / 275.5).toFixed(3));
 

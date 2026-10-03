@@ -72,8 +72,10 @@ export async function POST(request: Request) {
       },
     });
 
-    revalidatePath("/shop");
-    revalidatePath("/");
+    revalidatePath("/shop", "page");
+    revalidatePath("/shop", "layout");
+    revalidatePath("/", "page");
+    revalidatePath("/", "layout");
     revalidatePath("/product/[id]", "page");
     return NextResponse.json({ success: true, product });
   } catch (err) {
@@ -137,16 +139,24 @@ export async function PUT(request: Request) {
     if (isFeatured !== undefined) updateData.isFeatured = !!isFeatured;
     if (isActive !== undefined) updateData.isActive = !!isActive;
     if (categoryId !== undefined) updateData.category = { connect: { id: categoryId } };
-    if (variants !== undefined) updateData.variants = variants || null;
+
+    // Save variants exactly as received — each variant keeps its own price
+    if (variants !== undefined) {
+      updateData.variants = variants || null;
+    }
+
+
 
     const product = await prisma.product.update({
       where: { id },
       data: updateData,
     });
 
-    revalidatePath("/shop");
-    revalidatePath("/");
-    revalidatePath(`/product/${product.id}`);
+    revalidatePath("/shop", "page");
+    revalidatePath("/shop", "layout");
+    revalidatePath("/", "page");
+    revalidatePath("/", "layout");
+    revalidatePath(`/product/${product.id}`, "page");
     revalidatePath("/product/[id]", "page");
     return NextResponse.json({ success: true, product });
   } catch (err) {
@@ -168,8 +178,10 @@ export async function DELETE(request: Request) {
       where: { id },
     });
 
-    revalidatePath("/shop");
-    revalidatePath("/");
+    revalidatePath("/shop", "page");
+    revalidatePath("/shop", "layout");
+    revalidatePath("/", "page");
+    revalidatePath("/", "layout");
     revalidatePath("/product/[id]", "page");
     return NextResponse.json({ success: true, message: "Product deleted successfully" });
   } catch (err) {

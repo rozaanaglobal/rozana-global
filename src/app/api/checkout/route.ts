@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { razorpay } from "@/lib/razorpay";
+import { getDeliveryChargeINR } from "@/lib/delivery";
 
 // Very basic in-memory rate limiting map for checkout API
 const ipRequestCount = new Map<string, { count: number; firstRequestTime: number }>();
@@ -130,18 +131,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // Tiered delivery charges based on computed INR subtotal
-    const getDeliveryChargeINR = (subtotal: number): number => {
-      if (subtotal <= 0) return 0;
-      if (subtotal < 4000) return 380;
-      if (subtotal < 5000) return 425;
-      if (subtotal < 5500) return 485;
-      if (subtotal < 7500) return 525;
-      if (subtotal < 9500) return 585;
-      if (subtotal < 12500) return 650;
-      if (subtotal <= 16000) return 800;
-      return 1200;
-    };
     const deliveryChargeINR = getDeliveryChargeINR(computedSubtotalINR);
     const deliveryChargeKWD = Number((deliveryChargeINR / 275.5).toFixed(3));
 

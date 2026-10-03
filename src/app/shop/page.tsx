@@ -6,7 +6,7 @@ import ShopClient from "@/components/ShopClient";
 import { fallbackCategories, fallbackProducts } from "@/lib/fallback-data";
 
 
-export const revalidate = 60; // Refresh hourly/minutely
+export const revalidate = 30; // Revalidate every 30 seconds
 
 export default async function Shop() {
   let categories: Array<{ id: string; name: string; slug: string; imageUrl?: string | null }> = fallbackCategories;

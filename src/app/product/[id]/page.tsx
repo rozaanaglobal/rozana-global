@@ -7,6 +7,8 @@ import ProductDetailClient from "@/components/ProductDetailClient";
 import { fallbackProducts } from "@/lib/fallback-data";
 
 
+export const revalidate = 30; // Revalidate every 30 seconds
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }
