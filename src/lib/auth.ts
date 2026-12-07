@@ -12,10 +12,27 @@ export async function signAdminToken() {
     .sign(JWT_SECRET);
 }
 
+export async function signServicesAdminToken(username: string) {
+  return await new SignJWT({ role: "SERVICES_ADMIN", username })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("24h")
+    .sign(JWT_SECRET);
+}
+
 export async function verifyAdminToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
     return payload.role === "ADMIN";
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyServicesAdminToken(token: string) {
+  try {
+    const { payload } = await jwtVerify(token, JWT_SECRET);
+    return payload.role === "SERVICES_ADMIN" || payload.role === "ADMIN";
   } catch {
     return false;
   }

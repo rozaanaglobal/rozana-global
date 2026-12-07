@@ -17,6 +17,7 @@ export default function Footer() {
   ];
 
   const supportLinks = [
+    { label: "Online Indian Services", href: "/services" },
     { label: "About Us", href: "/about" },
     { label: "Shopping Cart", href: "/cart" },
     { label: "Track Order", href: "/#track-order" },

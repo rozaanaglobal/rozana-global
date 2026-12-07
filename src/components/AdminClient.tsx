@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   BarChart3,
   ShoppingBag,
@@ -26,6 +27,7 @@ import {
   Save,
   FileText,
   Download,
+  Smartphone,
 } from "lucide-react";
 import { useShop, ProductVariant } from "@/context/ShopContext";
 
@@ -1016,6 +1018,14 @@ export default function AdminClient() {
             >
               <Settings className="h-4.5 w-4.5" /> Settings & Rate
             </button>
+
+            <Link
+              href="/admin/services"
+              className="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors hover:bg-brand-cream/10 text-emerald-300 border-t border-brand-cream/10 mt-2"
+            >
+              <Smartphone className="h-4.5 w-4.5 text-emerald-400" />
+              <span>Kuwait Services 🇰🇼</span>
+            </Link>
           </nav>
         </div>
 

@@ -674,6 +674,12 @@ export const fallbackProducts = [
   {
     id: "kunafa-india",
     name: "Kunafa India",
+    teluguName: "కునాఫా India",
+    packWeight: 0.5,
+    weightUnit: "KG",
+    priceINR: 450,
+    priceKWD: 1.765,
+    description: "Authentic crispy golden Kunafa with luscious cream/cheese filling, topped with crushed pistachios.",
     imageUrl: "/images/products/kunafa.jpg",
     isFeatured: true,
     isActive: true,

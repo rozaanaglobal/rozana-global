@@ -143,3 +143,67 @@ model PromoCode {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 }
+
+model Service {
+  id              String           @id @default(uuid())
+  title           String
+  category        String
+  badge           String?
+  description     String
+  features        String[]         @default([])
+  icon            String           @default("Globe")
+  sortOrder       Int              @default(0)
+  imageUrl        String           @default("")
+  whatsappMessage String?
+  isActive        Boolean          @default(true)
+  bookings        ServiceBooking[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model ServiceBooking {
+  id               String   @id @default(uuid())
+  serviceId        String?
+  service          Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceTitle     String
+  serviceCategory  String?
+  bookingDate      String   // YYYY-MM-DD
+  slotNumber       Int      // 1, 2, or 3
+  slotLabel        String
+  exactTime        String?
+  consultationMode String   @default("WhatsApp Chat")
+  concern          String
+  customerName     String?
+  customerPhone    String?
+  status           String   @default("PENDING") // PENDING, CONFIRMED, COMPLETED, CANCELLED
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model ClientCase {
+  id            String   @id @default(uuid())
+  tab           String   @default("Airtel / Naveen")
+  refCode       String   @default("")
+  customerName  String   @default("")
+  mobileNumber  String
+  requestType   String   @default("REV") // REV, MNP, eSIM, Jio Lost, Courier, Other
+  handlerCode   String   @default("") // e.g. KA 404, NVEEN, JA 127, HLR
+  paymentStatus String   @default("UNPAID") // PAID, UNPAID, PARTIAL
+  amount        Float    @default(0)
+  currency      String   @default("INR") // INR, KWD
+  caseStatus    String   @default("PENDING") // DOC_PENDING, UPLOAD_PENDING, L3_CHECK, WAITING_ESIM, WAITING_PERSON, DONE_IN_INDIA, COMPLETED, PENDING
+  tagDate       String   @default("") // e.g. UPC 03-12-26
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model TrackerSheet {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  columns   Json     // string[] column headers (optional subheaders)
+  rows      Json     // GridRow[] { id, cells: Record<string, { value, bg?, color?, bold?, align? }> }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

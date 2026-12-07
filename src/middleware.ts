@@ -32,6 +32,56 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Protect all /services/admin routes except /services/admin/login
+  if (path.startsWith("/services/admin") && path !== "/services/admin/login") {
+    const servicesCookie = request.cookies.get("services-admin-session")?.value;
+    const adminCookie = request.cookies.get("admin-session")?.value;
+    const token = servicesCookie || adminCookie;
+
+    if (!token) {
+      return NextResponse.redirect(new URL("/services/admin/login", request.url));
+    }
+
+    try {
+      const { payload } = await jwtVerify(token, JWT_SECRET);
+      if (payload.role !== "SERVICES_ADMIN" && payload.role !== "ADMIN") {
+        return NextResponse.redirect(new URL("/services/admin/login", request.url));
+      }
+      return NextResponse.next();
+    } catch {
+      const response = NextResponse.redirect(
+        new URL("/services/admin/login", request.url)
+      );
+      response.cookies.delete("services-admin-session");
+      return response;
+    }
+  }
+
+  // Protect /api/services/admin/* routes except login/logout
+  if (
+    path.startsWith("/api/services/admin") &&
+    path !== "/api/services/admin/login" &&
+    path !== "/api/services/admin/logout"
+  ) {
+    const servicesCookie = request.cookies.get("services-admin-session")?.value;
+    const adminCookie = request.cookies.get("admin-session")?.value;
+    const token = servicesCookie || adminCookie;
+
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+    }
+
+    try {
+      const { payload } = await jwtVerify(token, JWT_SECRET);
+      if (payload.role !== "SERVICES_ADMIN" && payload.role !== "ADMIN") {
+        return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+      }
+      return NextResponse.next();
+    } catch {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+    }
+  }
+
   // Protect administrative API routes
   if (path.startsWith("/api/admin")) {
     const sessionCookie = request.cookies.get("admin-session")?.value;
@@ -54,5 +104,10 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/services/admin/:path*",
+    "/api/services/admin/:path*",
+  ],
 };

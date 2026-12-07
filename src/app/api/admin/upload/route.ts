@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
+
+const hasCloudinary =
+  Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
+  Boolean(process.env.CLOUDINARY_API_KEY) &&
+  Boolean(process.env.CLOUDINARY_API_SECRET);
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -19,6 +26,26 @@ export async function POST(request: Request) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    if (!hasCloudinary) {
+      const uploadsDir = path.join(process.cwd(), "public", "uploads");
+      await mkdir(uploadsDir, { recursive: true });
+      const ext = path.extname(file.name || "") || ".png";
+      const base = (file.name || "asset")
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
+      const filename = `${base}_${Date.now()}${ext}`;
+      await writeFile(path.join(uploadsDir, filename), buffer);
+      const localUrl = `/uploads/${filename}`;
+      return NextResponse.json({
+        success: true,
+        imageUrl: localUrl,
+        fileUrl: localUrl,
+        url: localUrl,
+        fileName: file.name,
+      });
+    }
+
     const base64 = buffer.toString("base64");
     const dataUri = `data:${file.type};base64,${base64}`;
 

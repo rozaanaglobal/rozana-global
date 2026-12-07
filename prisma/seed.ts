@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import crypto from "crypto";
+import { DEFAULT_SERVICES } from "../src/lib/services-data";
 
 const connectionString = process.env.DATABASE_URL || "postgresql://placeholder:placeholder@localhost:5432/rozana";
 const pool = new Pool({ connectionString });
@@ -807,6 +808,28 @@ async function main() {
     update: { rate: 275.5 },
     create: { code: "KWD", rate: 275.5 },
   });
+
+  // 5. Seed default Online Indian Services (Worldwide Desk)
+  console.log("Seeding Worldwide Desk Services...");
+  for (const srv of DEFAULT_SERVICES) {
+    await prisma.service.upsert({
+      where: { id: srv.id },
+      update: {},
+      create: {
+        id: srv.id,
+        title: srv.title,
+        category: srv.category,
+        badge: srv.badge,
+        description: srv.description,
+        features: srv.features,
+        icon: srv.icon,
+        sortOrder: srv.sortOrder,
+        imageUrl: srv.imageUrl,
+        whatsappMessage: srv.whatsappMessage,
+        isActive: srv.isActive,
+      },
+    });
+  }
 
   console.log("Seeding completed successfully!");
 }

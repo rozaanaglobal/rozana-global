@@ -16,11 +16,10 @@ export default function Navbar() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Shop All", href: "/shop" },
+    { name: "Online Indian Services", href: "/services" },
     { name: "About", href: "/about" },
     { name: "Cart", href: "/cart" },
-    { name: "Categories", href: "/#categories" },
     { name: "Track Order", href: "/#track-order" },
-    { name: "Contact", href: "/#contact" },
   ];
 
   const isActive = (path: string) => pathname === path;

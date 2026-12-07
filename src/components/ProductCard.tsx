@@ -106,8 +106,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             {/* Price */}
             <div className="text-left font-bold text-gray-900 text-[15px] sm:text-[16px] mb-4">
               {currency === "INR" 
-                ? `Rs. ${currentPriceINR.toLocaleString("en-IN")}.00`
-                : `KD ${currentPriceKWD.toFixed(3)}`
+                ? `Rs. ${(currentPriceINR ?? 0).toLocaleString("en-IN")}.00`
+                : `KD ${(currentPriceKWD ?? 0).toFixed(3)}`
               }
             </div>
 
