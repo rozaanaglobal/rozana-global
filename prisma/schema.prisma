@@ -207,3 +207,15 @@ model TrackerSheet {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model ServiceRetailer {
+  id           String   @id @default(uuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  phone        String   @default("")
+  notes        String   @default("")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

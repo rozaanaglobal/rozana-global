@@ -76,6 +76,9 @@ export async function POST(request: Request) {
         inputPass === expectedPass;
     }
 
+    let accountType: "MASTER" | "RETAILER" = "MASTER";
+    let displayName = inputUser;
+
     // Also accept main Admin DB credentials if entered
     if (!authenticated) {
       try {
@@ -87,10 +90,42 @@ export async function POST(request: Request) {
             .createHash("sha256")
             .update(inputPass)
             .digest("hex");
-          authenticated = hash === dbUser.password;
+          if (hash === dbUser.password) {
+            authenticated = true;
+            accountType = "MASTER";
+            displayName = dbUser.name;
+          }
         }
       } catch {
         // DB unavailable; env credentials remain authoritative
+      }
+    }
+
+    // Check ServiceRetailer accounts
+    if (!authenticated) {
+      try {
+        const retailer = await prisma.serviceRetailer.findUnique({
+          where: { username: inputUser.toLowerCase() },
+        });
+        if (retailer) {
+          const hash = crypto
+            .createHash("sha256")
+            .update(inputPass)
+            .digest("hex");
+          if (hash === retailer.passwordHash) {
+            if (!retailer.isActive) {
+              return NextResponse.json(
+                { error: "This retailer account is currently inactive." },
+                { status: 403 }
+              );
+            }
+            authenticated = true;
+            accountType = "RETAILER";
+            displayName = retailer.name;
+          }
+        }
+      } catch {
+        // ignore if DB unavailable
       }
     }
 
@@ -101,7 +136,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = await signServicesAdminToken(inputUser);
+    const token = await signServicesAdminToken(
+      inputUser,
+      accountType,
+      displayName
+    );
     const response = NextResponse.json({
       success: true,
       message: "Signed in to Services Admin",

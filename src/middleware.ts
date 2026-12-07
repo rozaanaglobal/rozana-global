@@ -44,7 +44,11 @@ export async function middleware(request: NextRequest) {
 
     try {
       const { payload } = await jwtVerify(token, JWT_SECRET);
-      if (payload.role !== "SERVICES_ADMIN" && payload.role !== "ADMIN") {
+      if (
+        payload.role !== "SERVICES_ADMIN" &&
+        payload.role !== "SERVICES_RETAILER" &&
+        payload.role !== "ADMIN"
+      ) {
         return NextResponse.redirect(new URL("/services/admin/login", request.url));
       }
       return NextResponse.next();
@@ -73,7 +77,20 @@ export async function middleware(request: NextRequest) {
 
     try {
       const { payload } = await jwtVerify(token, JWT_SECRET);
-      if (payload.role !== "SERVICES_ADMIN" && payload.role !== "ADMIN") {
+      const role = String(payload.role || "");
+      const isMasterOnlyPath =
+        path.startsWith("/api/services/admin/retailers") ||
+        path.startsWith("/api/services/admin/credentials");
+
+      if (isMasterOnlyPath) {
+        if (role !== "SERVICES_ADMIN" && role !== "ADMIN") {
+          return NextResponse.json({ error: "Forbidden: Master admin required" }, { status: 403 });
+        }
+      } else if (
+        role !== "SERVICES_ADMIN" &&
+        role !== "SERVICES_RETAILER" &&
+        role !== "ADMIN"
+      ) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
       }
       return NextResponse.next();
