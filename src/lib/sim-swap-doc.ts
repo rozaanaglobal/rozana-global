@@ -467,7 +467,7 @@ export async function dataUrlToUint8ArrayAndSize(
   }
 }
 
-async function compositePhotoWithCrossSign(
+export async function compositePhotoWithCrossSign(
   photoUrl: string,
   signatureUrl: string,
   includeCrossSign: boolean,

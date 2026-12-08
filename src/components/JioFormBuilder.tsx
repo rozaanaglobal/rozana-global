@@ -2,6 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Camera,
   CheckCircle2,
   Download,
@@ -911,40 +915,157 @@ export default function JioFormBuilder() {
               Customer Photo &amp; Signature (Auto BG Removal)
             </h3>
 
-            <div className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50/70 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-neutral-900">
-                <Camera className="h-4 w-4 text-blue-800" />
-                <span>Customer Passport Photo</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {form.photoDataUrl && (
+            <div className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50/70 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-neutral-900">
+                  <Camera className="h-4 w-4 text-blue-800" />
+                  <span>Customer Passport Photo</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {form.photoDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, photoDataUrl: "" })}
+                      className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handlePhotoUpload(f);
+                    }}
+                  />
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, photoDataUrl: "" })}
-                    className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-[11px] font-bold cursor-pointer"
                   >
-                    Clear
+                    <Upload className="h-3 w-3" />
+                    <span>Upload Photo</span>
                   </button>
-                )}
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handlePhotoUpload(f);
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => photoInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  <Upload className="h-3 w-3" />
-                  <span>Upload Photo</span>
-                </button>
+                </div>
               </div>
+
+              <label className="inline-flex items-center gap-2 text-[11px] text-neutral-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.crossSignOnPhoto}
+                  onChange={(e) =>
+                    setForm({ ...form, crossSignOnPhoto: e.target.checked })
+                  }
+                  className="accent-[#1E3C8C]"
+                />
+                <span>
+                  Overlay Customer Signature across bottom of photo (Cross Sign)
+                </span>
+              </label>
+
+              {form.crossSignOnPhoto && (
+                <div className="pt-2 border-t border-neutral-200/80 space-y-2.5">
+                  <div className="flex items-center gap-2 text-[11px] text-neutral-700">
+                    <span className="font-semibold w-28 shrink-0">
+                      Cross-Sign Size:
+                    </span>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={2.2}
+                      step={0.05}
+                      value={form.crossSignScale}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          crossSignScale: Number(e.target.value),
+                        })
+                      }
+                      className="flex-1 accent-[#1E3C8C]"
+                    />
+                    <span className="font-mono w-10 text-right">
+                      {form.crossSignScale.toFixed(2)}x
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-neutral-700">
+                      Move Cross-Sign:
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetX: p.crossSignOffsetX - 5,
+                          }))
+                        }
+                        title="Move Left"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetY: p.crossSignOffsetY - 5,
+                          }))
+                        }
+                        title="Move Top / Up"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetY: p.crossSignOffsetY + 5,
+                          }))
+                        }
+                        title="Move Down"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetX: p.crossSignOffsetX + 5,
+                          }))
+                        }
+                        title="Move Right"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignScale: 1,
+                            crossSignOffsetX: 0,
+                            crossSignOffsetY: 0,
+                          }))
+                        }
+                        className="px-2 py-1 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[10px] font-bold text-neutral-600 cursor-pointer ml-1"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50/70 space-y-2.5">
@@ -1031,8 +1152,8 @@ export default function JioFormBuilder() {
                     <span>Signature Size:</span>
                     <input
                       type="range"
-                      min={0.6}
-                      max={2.0}
+                      min={0.5}
+                      max={2.4}
                       step={0.05}
                       value={form.customerSigScale}
                       onChange={(e) =>
@@ -1043,9 +1164,83 @@ export default function JioFormBuilder() {
                       }
                       className="flex-1 accent-[#1E3C8C]"
                     />
-                    <span className="font-mono w-8 text-right">
-                      {form.customerSigScale.toFixed(1)}x
+                    <span className="font-mono w-10 text-right">
+                      {form.customerSigScale.toFixed(2)}x
                     </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-neutral-700">
+                      Move Signature:
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            customerSigOffsetX: p.customerSigOffsetX - 5,
+                          }))
+                        }
+                        title="Move Left"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            customerSigOffsetY: p.customerSigOffsetY - 4,
+                          }))
+                        }
+                        title="Move Top / Up"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            customerSigOffsetY: p.customerSigOffsetY + 4,
+                          }))
+                        }
+                        title="Move Down"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            customerSigOffsetX: p.customerSigOffsetX + 5,
+                          }))
+                        }
+                        title="Move Right"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            customerSigScale: 1,
+                            customerSigOffsetX: 0,
+                            customerSigOffsetY: 0,
+                          }))
+                        }
+                        className="px-2 py-1 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[10px] font-bold text-neutral-600 cursor-pointer ml-1"
+                      >
+                        Reset
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5 pt-1 border-t border-neutral-200/80">

@@ -505,6 +505,7 @@ export default function JioFormDocumentPreview({
           {/* Top-Right Framed Customer Photo */}
           <div
             style={{
+              position: "relative",
               width: "146px",
               height: "174px",
               border: "1.4px solid #303236",
@@ -556,6 +557,34 @@ export default function JioFormDocumentPreview({
                 </span>
               )}
             </div>
+
+            {/* Optional Cross Signature on Photo */}
+            {data.customerSignatureCleanUrl && data.crossSignOnPhoto && (
+              <div
+                style={{
+                  position: "absolute",
+                  left: `${-22 + (data.crossSignOffsetX || 0)}px`,
+                  bottom: `${-12 - (data.crossSignOffsetY || 0)}px`,
+                  width: `${Math.round(170 * (data.crossSignScale || 1))}px`,
+                  height: `${Math.round(44 * (data.crossSignScale || 1))}px`,
+                  pointerEvents: "none",
+                  display: "flex",
+                  alignItems: "flex-end",
+                  justifyContent: "flex-start",
+                }}
+              >
+                <img
+                  src={data.customerSignatureCleanUrl}
+                  alt="Customer cross signature"
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: "100%",
+                    objectFit: "contain",
+                    display: "block",
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -1054,6 +1083,7 @@ export default function JioFormDocumentPreview({
               </span>
               <div
                 style={{
+                  position: "relative",
                   width: "260px",
                   height: "30px",
                   borderBottom: "1px solid #35373B",
@@ -1072,6 +1102,7 @@ export default function JioFormDocumentPreview({
                       maxWidth: `${Math.round(230 * (data.customerSigScale || 1))}px`,
                       objectFit: "contain",
                       display: "block",
+                      transform: `translate(${data.customerSigOffsetX || 0}px, ${data.customerSigOffsetY || 0}px)`,
                     }}
                   />
                 )}

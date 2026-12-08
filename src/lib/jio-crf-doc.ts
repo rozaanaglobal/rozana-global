@@ -13,6 +13,7 @@ import {
   WidthType,
 } from "docx";
 import {
+  compositePhotoWithCrossSign,
   dataUrlToUint8ArrayAndSize,
   DynamicCustomField,
   formatTodayDDMMYYYY,
@@ -69,6 +70,12 @@ export interface JioCrfFormData {
   customerSigThreshold: number;
   customerSigRotation: number;
   customerSigScale: number;
+  customerSigOffsetX: number;
+  customerSigOffsetY: number;
+  crossSignOnPhoto: boolean;
+  crossSignScale: number;
+  crossSignOffsetX: number;
+  crossSignOffsetY: number;
   tintSignatureBlue: boolean;
   naturalPaperEffect: boolean;
 }
@@ -107,6 +114,12 @@ export function createEmptyJioCrfForm(): JioCrfFormData {
     customerSigThreshold: 195,
     customerSigRotation: 0,
     customerSigScale: 1,
+    customerSigOffsetX: 0,
+    customerSigOffsetY: 0,
+    crossSignOnPhoto: false,
+    crossSignScale: 1,
+    crossSignOffsetX: 0,
+    crossSignOffsetY: 0,
     tintSignatureBlue: true,
     naturalPaperEffect: true,
   };
@@ -162,9 +175,22 @@ export async function exportJioCrfDocx(
     right: noBorder,
   };
 
+  const compositedPhotoUrl = await compositePhotoWithCrossSign(
+    data.photoDataUrl,
+    data.customerSignatureCleanUrl,
+    data.crossSignOnPhoto,
+    data.crossSignScale,
+    data.crossSignOffsetX,
+    data.crossSignOffsetY
+  );
+
   const [photoImg, sigImg] = await Promise.all([
-    dataUrlToUint8ArrayAndSize(data.photoDataUrl, 120, 145),
-    dataUrlToUint8ArrayAndSize(data.customerSignatureCleanUrl, 170, 42),
+    dataUrlToUint8ArrayAndSize(compositedPhotoUrl, 120, 145),
+    dataUrlToUint8ArrayAndSize(
+      data.customerSignatureCleanUrl,
+      Math.round(170 * (data.customerSigScale || 1)),
+      Math.round(42 * (data.customerSigScale || 1))
+    ),
   ]);
 
   const blueInk = "1B3B8B";
