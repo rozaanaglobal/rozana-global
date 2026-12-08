@@ -12,9 +12,11 @@ import {
   PenTool,
   Plus,
   RotateCcw,
+  RotateCw,
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
 } from "lucide-react";
 import {
   createEmptyJioCrfForm,
@@ -26,6 +28,7 @@ import {
   JioTimeSlot,
 } from "@/lib/jio-crf-doc";
 import {
+  computeAutoStraightenAngle,
   exportSimSwapJpeg,
   exportSimSwapPdf,
   readFileAsDataUrl,
@@ -89,7 +92,8 @@ export default function JioFormBuilder() {
         rawUrl,
         form.customerSigThreshold,
         true,
-        form.tintSignatureBlue
+        form.tintSignatureBlue,
+        form.customerSigRotation
       );
       setForm((prev) => ({
         ...prev,
@@ -104,21 +108,46 @@ export default function JioFormBuilder() {
 
   const reprocessSignature = async (
     nextThreshold: number,
-    nextTintBlue: boolean
+    nextTintBlue: boolean,
+    nextRotation = form.customerSigRotation
   ) => {
     setForm((prev) => ({
       ...prev,
       customerSigThreshold: nextThreshold,
       tintSignatureBlue: nextTintBlue,
+      customerSigRotation: nextRotation,
     }));
     if (!form.customerSignatureRawUrl) return;
     const cleanUrl = await removeSignatureBackground(
       form.customerSignatureRawUrl,
       nextThreshold,
       true,
-      nextTintBlue
+      nextTintBlue,
+      nextRotation
     );
     setForm((prev) => ({ ...prev, customerSignatureCleanUrl: cleanUrl }));
+  };
+
+  const handleAutoStraighten = async () => {
+    if (!form.customerSignatureRawUrl) return;
+    const unrotated = await removeSignatureBackground(
+      form.customerSignatureRawUrl,
+      form.customerSigThreshold,
+      true,
+      form.tintSignatureBlue,
+      0
+    );
+    const angle = await computeAutoStraightenAngle(unrotated);
+    await reprocessSignature(
+      form.customerSigThreshold,
+      form.tintSignatureBlue,
+      angle
+    );
+    notify(
+      angle === 0
+        ? "Signature is already straight."
+        : `Straightened signature by ${angle > 0 ? `+${angle}` : angle}°.`
+    );
   };
 
   const getFileBaseName = () => {
@@ -996,6 +1025,100 @@ export default function JioFormBuilder() {
                     <span className="font-mono w-8 text-right">
                       {form.customerSigThreshold}
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-[11px] text-neutral-600">
+                    <span>Signature Size:</span>
+                    <input
+                      type="range"
+                      min={0.6}
+                      max={2.0}
+                      step={0.05}
+                      value={form.customerSigScale}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          customerSigScale: Number(e.target.value),
+                        })
+                      }
+                      className="flex-1 accent-[#1E3C8C]"
+                    />
+                    <span className="font-mono w-8 text-right">
+                      {form.customerSigScale.toFixed(1)}x
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 border-t border-neutral-200/80">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-neutral-700">
+                        Straighten / Rotate ({form.customerSigRotation}°):
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={handleAutoStraighten}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#1E3C8C] text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          <Wand2 className="h-3 w-3" />
+                          <span>Make Straight</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              form.customerSigThreshold,
+                              form.tintSignatureBlue,
+                              form.customerSigRotation - 15
+                            )
+                          }
+                          title="Rotate -15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              form.customerSigThreshold,
+                              form.tintSignatureBlue,
+                              form.customerSigRotation + 15
+                            )
+                          }
+                          title="Rotate +15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              form.customerSigThreshold,
+                              form.tintSignatureBlue,
+                              0
+                            )
+                          }
+                          className="px-1.5 py-0.5 rounded border border-neutral-200 bg-white text-[10px] font-semibold cursor-pointer"
+                        >
+                          0°
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={-90}
+                      max={90}
+                      value={form.customerSigRotation}
+                      onChange={(e) =>
+                        reprocessSignature(
+                          form.customerSigThreshold,
+                          form.tintSignatureBlue,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="w-full accent-[#1E3C8C]"
+                    />
                   </div>
                 </div>
               )}

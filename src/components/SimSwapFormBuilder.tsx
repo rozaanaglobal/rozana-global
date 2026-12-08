@@ -2,6 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Camera,
   CheckCircle2,
   Download,
@@ -12,11 +16,14 @@ import {
   PenTool,
   Plus,
   RotateCcw,
+  RotateCw,
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
 } from "lucide-react";
 import {
+  computeAutoStraightenAngle,
   createEmptySimSwapForm,
   exportSimSwapDocx,
   exportSimSwapJpeg,
@@ -91,10 +98,16 @@ export default function SimSwapFormBuilder() {
         which === "customer"
           ? form.customerSigThreshold
           : form.authorisedSigThreshold;
+      const rotation =
+        which === "customer"
+          ? form.customerSigRotation
+          : form.authorisedSigRotation;
       const cleanUrl = await removeSignatureBackground(
         rawUrl,
         threshold,
-        form.darkenSignatures
+        form.darkenSignatures,
+        false,
+        rotation
       );
 
       setForm((prev) =>
@@ -121,25 +134,74 @@ export default function SimSwapFormBuilder() {
   const reprocessSignature = async (
     which: "customer" | "authorised",
     nextThreshold: number,
-    nextDarken = form.darkenSignatures
+    nextDarken = form.darkenSignatures,
+    nextRotation?: number
   ) => {
     const raw =
       which === "customer"
         ? form.customerSignatureRawUrl
         : form.authorisedSignatureRawUrl;
+    const rot =
+      nextRotation !== undefined
+        ? nextRotation
+        : which === "customer"
+          ? form.customerSigRotation
+          : form.authorisedSigRotation;
 
     setForm((prev) =>
       which === "customer"
-        ? { ...prev, customerSigThreshold: nextThreshold }
-        : { ...prev, authorisedSigThreshold: nextThreshold }
+        ? {
+            ...prev,
+            customerSigThreshold: nextThreshold,
+            customerSigRotation: rot,
+          }
+        : {
+            ...prev,
+            authorisedSigThreshold: nextThreshold,
+            authorisedSigRotation: rot,
+          }
     );
 
     if (!raw) return;
-    const clean = await removeSignatureBackground(raw, nextThreshold, nextDarken);
+    const clean = await removeSignatureBackground(
+      raw,
+      nextThreshold,
+      nextDarken,
+      false,
+      rot
+    );
     setForm((prev) =>
       which === "customer"
         ? { ...prev, customerSignatureCleanUrl: clean }
         : { ...prev, authorisedSignatureCleanUrl: clean }
+    );
+  };
+
+  const handleAutoStraighten = async (which: "customer" | "authorised") => {
+    const raw =
+      which === "customer"
+        ? form.customerSignatureRawUrl
+        : form.authorisedSignatureRawUrl;
+    const threshold =
+      which === "customer"
+        ? form.customerSigThreshold
+        : form.authorisedSigThreshold;
+    if (!raw) return;
+
+    // Measure angle from unrotated background-removed ink
+    const unrotatedClean = await removeSignatureBackground(
+      raw,
+      threshold,
+      form.darkenSignatures,
+      false,
+      0
+    );
+    const angle = await computeAutoStraightenAngle(unrotatedClean);
+    await reprocessSignature(which, threshold, form.darkenSignatures, angle);
+    notify(
+      angle === 0
+        ? "Signature is already straight."
+        : `Straightened signature by ${angle > 0 ? `+${angle}` : angle}°.`
     );
   };
 
@@ -150,14 +212,18 @@ export default function SimSwapFormBuilder() {
         ? removeSignatureBackground(
             form.customerSignatureRawUrl,
             form.customerSigThreshold,
-            checked
+            checked,
+            false,
+            form.customerSigRotation
           )
         : Promise.resolve(""),
       form.authorisedSignatureRawUrl
         ? removeSignatureBackground(
             form.authorisedSignatureRawUrl,
             form.authorisedSigThreshold,
-            checked
+            checked,
+            false,
+            form.authorisedSigRotation
           )
         : Promise.resolve(""),
     ]);
@@ -815,6 +881,107 @@ export default function SimSwapFormBuilder() {
                   Overlay Customer Signature across bottom of photo (Cross Sign)
                 </span>
               </label>
+
+              {form.crossSignOnPhoto && (
+                <div className="pt-2 border-t border-neutral-200/80 space-y-2.5">
+                  <div className="flex items-center gap-2 text-[11px] text-neutral-700">
+                    <span className="font-semibold w-28 shrink-0">
+                      Cross-Sign Size:
+                    </span>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={2.2}
+                      step={0.05}
+                      value={form.crossSignScale}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          crossSignScale: Number(e.target.value),
+                        })
+                      }
+                      className="flex-1 accent-[#C4161C]"
+                    />
+                    <span className="font-mono w-10 text-right">
+                      {form.crossSignScale.toFixed(2)}x
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-semibold text-neutral-700">
+                      Move Cross-Sign:
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetX: p.crossSignOffsetX - 5,
+                          }))
+                        }
+                        title="Move Left"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetY: p.crossSignOffsetY - 5,
+                          }))
+                        }
+                        title="Move Top / Up"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetY: p.crossSignOffsetY + 5,
+                          }))
+                        }
+                        title="Move Down"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignOffsetX: p.crossSignOffsetX + 5,
+                          }))
+                        }
+                        title="Move Right"
+                        className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            crossSignScale: 1,
+                            crossSignOffsetX: 0,
+                            crossSignOffsetY: 0,
+                          }))
+                        }
+                        className="px-2 py-1 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[10px] font-bold text-neutral-600 cursor-pointer ml-1"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Signature 1: Customer Signature */}
@@ -893,6 +1060,104 @@ export default function SimSwapFormBuilder() {
                     <span className="font-mono w-8 text-right">
                       {form.customerSigThreshold}
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-[11px] text-neutral-600">
+                    <span>Sign-off Size:</span>
+                    <input
+                      type="range"
+                      min={0.6}
+                      max={2.0}
+                      step={0.05}
+                      value={form.customerSigScale}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          customerSigScale: Number(e.target.value),
+                        })
+                      }
+                      className="flex-1 accent-[#C4161C]"
+                    />
+                    <span className="font-mono w-8 text-right">
+                      {form.customerSigScale.toFixed(1)}x
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 border-t border-neutral-200/80">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-neutral-700">
+                        Straighten / Rotate ({form.customerSigRotation}°):
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleAutoStraighten("customer")}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          <Wand2 className="h-3 w-3" />
+                          <span>Make Straight</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "customer",
+                              form.customerSigThreshold,
+                              form.darkenSignatures,
+                              form.customerSigRotation - 15
+                            )
+                          }
+                          title="Rotate -15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "customer",
+                              form.customerSigThreshold,
+                              form.darkenSignatures,
+                              form.customerSigRotation + 15
+                            )
+                          }
+                          title="Rotate +15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "customer",
+                              form.customerSigThreshold,
+                              form.darkenSignatures,
+                              0
+                            )
+                          }
+                          className="px-1.5 py-0.5 rounded border border-neutral-200 bg-white text-[10px] font-semibold cursor-pointer"
+                        >
+                          0°
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={-90}
+                      max={90}
+                      value={form.customerSigRotation}
+                      onChange={(e) =>
+                        reprocessSignature(
+                          "customer",
+                          form.customerSigThreshold,
+                          form.darkenSignatures,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="w-full accent-[#C4161C]"
+                    />
                   </div>
                 </div>
               )}
@@ -976,6 +1241,104 @@ export default function SimSwapFormBuilder() {
                     <span className="font-mono w-8 text-right">
                       {form.authorisedSigThreshold}
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-[11px] text-neutral-600">
+                    <span>Sign-off Size:</span>
+                    <input
+                      type="range"
+                      min={0.6}
+                      max={2.0}
+                      step={0.05}
+                      value={form.authorisedSigScale}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          authorisedSigScale: Number(e.target.value),
+                        })
+                      }
+                      className="flex-1 accent-[#C4161C]"
+                    />
+                    <span className="font-mono w-8 text-right">
+                      {form.authorisedSigScale.toFixed(1)}x
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 border-t border-neutral-200/80">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-semibold text-neutral-700">
+                        Straighten / Rotate ({form.authorisedSigRotation}°):
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleAutoStraighten("authorised")}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-neutral-900 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          <Wand2 className="h-3 w-3" />
+                          <span>Make Straight</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "authorised",
+                              form.authorisedSigThreshold,
+                              form.darkenSignatures,
+                              form.authorisedSigRotation - 15
+                            )
+                          }
+                          title="Rotate -15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "authorised",
+                              form.authorisedSigThreshold,
+                              form.darkenSignatures,
+                              form.authorisedSigRotation + 15
+                            )
+                          }
+                          title="Rotate +15°"
+                          className="p-1 rounded border border-neutral-200 bg-white hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <RotateCw className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reprocessSignature(
+                              "authorised",
+                              form.authorisedSigThreshold,
+                              form.darkenSignatures,
+                              0
+                            )
+                          }
+                          className="px-1.5 py-0.5 rounded border border-neutral-200 bg-white text-[10px] font-semibold cursor-pointer"
+                        >
+                          0°
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={-90}
+                      max={90}
+                      value={form.authorisedSigRotation}
+                      onChange={(e) =>
+                        reprocessSignature(
+                          "authorised",
+                          form.authorisedSigThreshold,
+                          form.darkenSignatures,
+                          Number(e.target.value)
+                        )
+                      }
+                      className="w-full accent-[#C4161C]"
+                    />
                   </div>
                 </div>
               )}

@@ -67,6 +67,8 @@ export interface JioCrfFormData {
   customerSignatureRawUrl: string;
   customerSignatureCleanUrl: string;
   customerSigThreshold: number;
+  customerSigRotation: number;
+  customerSigScale: number;
   tintSignatureBlue: boolean;
   naturalPaperEffect: boolean;
 }
@@ -103,6 +105,8 @@ export function createEmptyJioCrfForm(): JioCrfFormData {
     customerSignatureRawUrl: "",
     customerSignatureCleanUrl: "",
     customerSigThreshold: 195,
+    customerSigRotation: 0,
+    customerSigScale: 1,
     tintSignatureBlue: true,
     naturalPaperEffect: true,
   };

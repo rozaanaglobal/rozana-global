@@ -1068,8 +1068,8 @@ export default function JioFormDocumentPreview({
                     src={data.customerSignatureCleanUrl}
                     alt="Customer signature"
                     style={{
-                      maxHeight: "34px",
-                      maxWidth: "230px",
+                      maxHeight: `${Math.round(34 * (data.customerSigScale || 1))}px`,
+                      maxWidth: `${Math.round(230 * (data.customerSigScale || 1))}px`,
                       objectFit: "contain",
                       display: "block",
                     }}

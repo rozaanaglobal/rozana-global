@@ -267,10 +267,10 @@ export default function SimSwapDocumentPreview({
             <div
               style={{
                 position: "absolute",
-                left: "-26px",
-                right: "-4px",
-                bottom: "-14px",
-                height: "46px",
+                left: `${-26 + (data.crossSignOffsetX || 0)}px`,
+                bottom: `${-14 - (data.crossSignOffsetY || 0)}px`,
+                width: `${Math.round(176 * (data.crossSignScale || 1))}px`,
+                height: `${Math.round(46 * (data.crossSignScale || 1))}px`,
                 pointerEvents: "none",
                 display: "flex",
                 alignItems: "flex-end",
@@ -282,7 +282,7 @@ export default function SimSwapDocumentPreview({
                 alt="Customer cross signature"
                 style={{
                   maxWidth: "100%",
-                  maxHeight: "46px",
+                  maxHeight: "100%",
                   objectFit: "contain",
                   display: "block",
                 }}
@@ -642,8 +642,8 @@ export default function SimSwapDocumentPreview({
                     src={data.customerSignatureCleanUrl}
                     alt="Customer signature"
                     style={{
-                      maxHeight: "36px",
-                      maxWidth: "220px",
+                      maxHeight: `${Math.round(36 * (data.customerSigScale || 1))}px`,
+                      maxWidth: `${Math.round(220 * (data.customerSigScale || 1))}px`,
                       objectFit: "contain",
                       display: "block",
                     }}
@@ -676,8 +676,8 @@ export default function SimSwapDocumentPreview({
                     src={data.authorisedSignatureCleanUrl}
                     alt="Authorised person signature"
                     style={{
-                      maxHeight: "36px",
-                      maxWidth: "220px",
+                      maxHeight: `${Math.round(36 * (data.authorisedSigScale || 1))}px`,
+                      maxWidth: `${Math.round(220 * (data.authorisedSigScale || 1))}px`,
                       objectFit: "contain",
                       display: "block",
                     }}

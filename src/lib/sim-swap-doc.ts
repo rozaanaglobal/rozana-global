@@ -52,11 +52,18 @@ export interface SimSwapFormData {
   customerSignatureRawUrl: string;
   customerSignatureCleanUrl: string;
   customerSigThreshold: number;
+  customerSigRotation: number;
+  customerSigScale: number;
   authorisedSignatureRawUrl: string;
   authorisedSignatureCleanUrl: string;
   authorisedSigThreshold: number;
+  authorisedSigRotation: number;
+  authorisedSigScale: number;
   darkenSignatures: boolean;
   crossSignOnPhoto: boolean;
+  crossSignScale: number;
+  crossSignOffsetX: number;
+  crossSignOffsetY: number;
   // 7. Document Checklist
   checklist: {
     passportCopy: boolean;
@@ -102,11 +109,18 @@ export function createEmptySimSwapForm(): SimSwapFormData {
     customerSignatureRawUrl: "",
     customerSignatureCleanUrl: "",
     customerSigThreshold: 195,
+    customerSigRotation: 0,
+    customerSigScale: 1,
     authorisedSignatureRawUrl: "",
     authorisedSignatureCleanUrl: "",
     authorisedSigThreshold: 195,
+    authorisedSigRotation: 0,
+    authorisedSigScale: 1,
     darkenSignatures: true,
     crossSignOnPhoto: true,
+    crossSignScale: 1,
+    crossSignOffsetX: 0,
+    crossSignOffsetY: 0,
     checklist: {
       passportCopy: false,
       visaCopy: false,
@@ -171,7 +185,8 @@ export async function removeSignatureBackground(
   dataUrl: string,
   threshold = 195,
   darkenInk = true,
-  tintBlue = false
+  tintBlue = false,
+  rotationDeg = 0
 ): Promise<string> {
   if (!dataUrl) return "";
   const img = await loadImage(dataUrl);
@@ -268,7 +283,121 @@ export async function removeSignatureBackground(
   if (!tCtx) return canvas.toDataURL("image/png");
 
   tCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-  return trimmed.toDataURL("image/png");
+
+  const normalizedAngle = ((rotationDeg % 360) + 360) % 360;
+  if (normalizedAngle === 0) {
+    return trimmed.toDataURL("image/png");
+  }
+
+  // Rotate around center and re-trim empty transparent margin
+  const rad = (rotationDeg * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(rad));
+  const sin = Math.abs(Math.sin(rad));
+  const rotW = Math.max(1, Math.ceil(cropW * cos + cropH * sin));
+  const rotH = Math.max(1, Math.ceil(cropW * sin + cropH * cos));
+
+  const rotCanvas = document.createElement("canvas");
+  rotCanvas.width = rotW;
+  rotCanvas.height = rotH;
+  const rCtx = rotCanvas.getContext("2d");
+  if (!rCtx) return trimmed.toDataURL("image/png");
+
+  rCtx.translate(rotW / 2, rotH / 2);
+  rCtx.rotate(rad);
+  rCtx.drawImage(trimmed, -cropW / 2, -cropH / 2);
+
+  const rotData = rCtx.getImageData(0, 0, rotW, rotH).data;
+  let rMinX = rotW;
+  let rMinY = rotH;
+  let rMaxX = -1;
+  let rMaxY = -1;
+  for (let y = 0; y < rotH; y++) {
+    for (let x = 0; x < rotW; x++) {
+      if (rotData[(y * rotW + x) * 4 + 3] > 20) {
+        if (x < rMinX) rMinX = x;
+        if (x > rMaxX) rMaxX = x;
+        if (y < rMinY) rMinY = y;
+        if (y > rMaxY) rMaxY = y;
+      }
+    }
+  }
+
+  if (rMaxX <= rMinX || rMaxY <= rMinY) {
+    return rotCanvas.toDataURL("image/png");
+  }
+
+  const rPad = 6;
+  const rx = Math.max(0, rMinX - rPad);
+  const ry = Math.max(0, rMinY - rPad);
+  const rw = Math.min(rotW - rx, rMaxX - rMinX + 1 + rPad * 2);
+  const rh = Math.min(rotH - ry, rMaxY - rMinY + 1 + rPad * 2);
+
+  const finalCanvas = document.createElement("canvas");
+  finalCanvas.width = rw;
+  finalCanvas.height = rh;
+  const fCtx = finalCanvas.getContext("2d");
+  if (!fCtx) return rotCanvas.toDataURL("image/png");
+  fCtx.drawImage(rotCanvas, rx, ry, rw, rh, 0, 0, rw, rh);
+  return finalCanvas.toDataURL("image/png");
+}
+
+/**
+ * Estimates the counter-rotation angle (degrees) needed to make a slanted signature horizontal.
+ */
+export async function computeAutoStraightenAngle(
+  cleanDataUrl: string
+): Promise<number> {
+  if (!cleanDataUrl) return 0;
+  try {
+    const img = await loadImage(cleanDataUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return 0;
+
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, img.width, img.height).data;
+
+    let sumW = 0;
+    let sumX = 0;
+    let sumY = 0;
+    const pts: Array<{ x: number; y: number; w: number }> = [];
+
+    for (let y = 0; y < img.height; y++) {
+      for (let x = 0; x < img.width; x++) {
+        const a = data[(y * img.width + x) * 4 + 3];
+        if (a > 24) {
+          const wt = a / 255;
+          sumW += wt;
+          sumX += x * wt;
+          sumY += y * wt;
+          pts.push({ x, y, w: wt });
+        }
+      }
+    }
+
+    if (sumW < 10) return 0;
+    const meanX = sumX / sumW;
+    const meanY = sumY / sumW;
+
+    let varX = 0;
+    let varY = 0;
+    let covXY = 0;
+    for (const p of pts) {
+      const dx = p.x - meanX;
+      const dy = p.y - meanY;
+      varX += p.w * dx * dx;
+      varY += p.w * dy * dy;
+      covXY += p.w * dx * dy;
+    }
+
+    const angleRad = 0.5 * Math.atan2(2 * covXY, varX - varY);
+    const deg = Math.round((-angleRad * 180) / Math.PI);
+    return Math.max(-90, Math.min(90, deg));
+  } catch {
+    return 0;
+  }
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string) {
@@ -341,7 +470,10 @@ export async function dataUrlToUint8ArrayAndSize(
 async function compositePhotoWithCrossSign(
   photoUrl: string,
   signatureUrl: string,
-  includeCrossSign: boolean
+  includeCrossSign: boolean,
+  crossSignScale = 1,
+  crossSignOffsetX = 0,
+  crossSignOffsetY = 0
 ): Promise<string> {
   if (!photoUrl) return "";
   if (!signatureUrl || !includeCrossSign) return photoUrl;
@@ -349,8 +481,8 @@ async function compositePhotoWithCrossSign(
   try {
     const photo = await loadImage(photoUrl);
     const sig = await loadImage(signatureUrl);
-    const w = 300;
-    const h = 350;
+    const w = 320;
+    const h = 370;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -361,7 +493,7 @@ async function compositePhotoWithCrossSign(
     ctx.fillRect(0, 0, w, h);
 
     // Cover-crop photo into top area leaving tiny bottom strip for cross-sign overhang
-    const targetH = h - 22;
+    const targetH = h - 26;
     const scale = Math.max(w / photo.width, targetH / photo.height);
     const drawW = photo.width * scale;
     const drawH = photo.height * scale;
@@ -378,13 +510,15 @@ async function compositePhotoWithCrossSign(
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, w - 2, targetH - 2);
 
-    // Overlay signature across bottom border
-    const sigMaxW = w - 24;
-    const sigMaxH = 85;
-    const sigScale = Math.min(sigMaxW / sig.width, sigMaxH / sig.height);
+    // Overlay signature with user's scale and X/Y nudge
+    const sigBaseW = (w - 30) * crossSignScale;
+    const sigBaseH = 92 * crossSignScale;
+    const sigScale = Math.min(sigBaseW / sig.width, sigBaseH / sig.height);
     const sw = sig.width * sigScale;
     const sh = sig.height * sigScale;
-    ctx.drawImage(sig, 12, h - sh - 2, sw, sh);
+    const sx = 12 + crossSignOffsetX * 2;
+    const sy = h - sh - 4 + crossSignOffsetY * 2;
+    ctx.drawImage(sig, sx, sy, sw, sh);
 
     return canvas.toDataURL("image/png");
   } catch {
@@ -528,13 +662,24 @@ export async function exportSimSwapDocx(
   const compositedPhotoUrl = await compositePhotoWithCrossSign(
     data.photoDataUrl,
     data.customerSignatureCleanUrl,
-    data.crossSignOnPhoto
+    data.crossSignOnPhoto,
+    data.crossSignScale,
+    data.crossSignOffsetX,
+    data.crossSignOffsetY
   );
 
   const [photoImg, custSigImg, authSigImg] = await Promise.all([
     dataUrlToUint8ArrayAndSize(compositedPhotoUrl, 130, 155),
-    dataUrlToUint8ArrayAndSize(data.customerSignatureCleanUrl, 160, 42),
-    dataUrlToUint8ArrayAndSize(data.authorisedSignatureCleanUrl, 160, 42),
+    dataUrlToUint8ArrayAndSize(
+      data.customerSignatureCleanUrl,
+      Math.round(160 * data.customerSigScale),
+      Math.round(42 * data.customerSigScale)
+    ),
+    dataUrlToUint8ArrayAndSize(
+      data.authorisedSignatureCleanUrl,
+      Math.round(160 * data.authorisedSigScale),
+      Math.round(42 * data.authorisedSigScale)
+    ),
   ]);
 
   const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
